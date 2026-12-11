@@ -10,41 +10,7 @@ import {
     getTriggers,
     getViews
 } from "../../db/index.ts";
-import { getDatabaseContextForUserQuery } from "../core/db_overview.ts";
 import { ensureIndexFresh } from "../core/index_scan.ts";
-
-export const dbOverviewTool = tool({
-    description: `God Mode metadata analytics tool. Use this ONLY for complex, cross-table analysis, such as:
-    - Overall database structure or summary across all schemas
-    - Database sizes, statistics, or metrics
-    - Cross-table analysis (e.g. finding tables without primary keys, or finding unused indexes)
-    - Orphan tables or unlinked relationships
-    DO NOT use this tool for simple lookups (like getting columns of a specific table, or listing tables in a specific schema) — use the specific tools (getTablesTool, getColumnsTool) for those instead.`,
-    inputSchema: z.object({
-        question: z.string().describe("The user's original question about the database"),
-        dbId: z.string().optional().describe("Specific database ID to query. If not provided, queries all connected databases"),
-    }),
-    execute: async ({ question, dbId }) => {
-        const databases = dbId
-            ? appContext.workspace.databases.filter(db => db.id === dbId)
-            : appContext.workspace.databases;
-
-        if (databases.length === 0) return { error: "No connected databases found. Connect a database using /connect." };
-        appContext.commandCtx?.log(`Querying ${databases.map(db => db.name).join(", ")}...`);
-
-
-        const results = await Promise.allSettled(databases.map(db => getDatabaseContextForUserQuery(question, db)));
-        const successful = results
-            .filter((r): r is PromiseFulfilledResult<NonNullable<Awaited<ReturnType<typeof getDatabaseContextForUserQuery>>>> => r.status === "fulfilled" && r.value !== null)
-            .map(r => r.value);
-
-        if (successful.length === 0) return { error: "Could not retrieve database overview. Try rephrasing your question." };
-
-        return {
-            databases: successful.map(r => ({ name: r.database.name, data: r.finalResponse }))
-        };
-    }
-});
 
 export const reIndexCompleteDatabase = tool({
     description: `Re-index the complete database. 

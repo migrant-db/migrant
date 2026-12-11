@@ -12,6 +12,7 @@ export function databaseToKnowledgeDocuments(dbGraph: DatabaseGraph) {
         const triggers = schema.triggers;
         const functions = schema.functions;
         const views = schema.views;
+        const rls = schema.rls;
         const tables = schema.tables;
         
         /// Tables
@@ -129,6 +130,25 @@ export function databaseToKnowledgeDocuments(dbGraph: DatabaseGraph) {
                 schema: sequence.schemaName,
                 content: sequenceContent,
                 type: 'sequence',
+                metadata: {
+                    relatedTables: [],
+                },
+            });
+        }
+
+        // rls
+        for (const rlsItem of rls) {
+            const rlsItemContent = `
+                SchemaName: ${rlsItem.schemaname}, PolicyName: ${rlsItem.policyname},
+                Command: ${rlsItem.cmd}, Roles: ${rlsItem.roles},
+                Qualification: ${rlsItem.qual}, With Check: ${rlsItem.with_check}
+            `;
+            knowledgeDocs.push({
+                id: `Rls: ${rlsItem.schemaname}:${rlsItem.policyname}`,
+                name: rlsItem.policyname,
+                schema: rlsItem.schemaname,
+                content: rlsItemContent,
+                type: 'rls',
                 metadata: {
                     relatedTables: [],
                 },

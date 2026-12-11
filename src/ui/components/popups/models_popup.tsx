@@ -2,9 +2,9 @@
 import { useKeyboard } from "@opentui/react";
 import { useMemo, useState } from "react";
 import {
-  PROVIDER_MODELS,
+  APP_MODELS,
   PROVIDERS,
-  type ModelConfig,
+  type ModelsType,
   type ProviderId
 } from "../../../infrastructure/index.ts";
 import { theme } from "../../theme.ts";
@@ -19,7 +19,7 @@ interface FlatModelItem {
   providerId: ProviderId;
   providerName: string;
   apiKeyEnv: string;
-  model: ModelConfig;
+  model: ModelsType;
   isFirstInGroup: boolean;
 }
 
@@ -32,7 +32,7 @@ export function ModelsPopup({ onSubmit, onClose }: ModelsPopupProps) {
   const FLAT_MODELS = useMemo(() => {
     const result: FlatModelItem[] = [];
     for (const provider of PROVIDERS) {
-      const models = PROVIDER_MODELS[provider.id] || [];
+      const models = APP_MODELS[provider.id] || [];
       models.forEach((m, idx) => {
         result.push({
           providerId: provider.id,
@@ -174,7 +174,7 @@ export function ModelsPopup({ onSubmit, onClose }: ModelsPopupProps) {
                     </text>
                   </box>
                   <text style={{ fg: isSelected ? theme.textPrimary : theme.textDim }}>
-                    {`${Math.round(item.model.contextWindow / 1000)}k ctx`}
+                    {`${Math.round(item.model.limit?.context || 0 / 1000)}k ctx`}
                   </text>
                 </box>
               );

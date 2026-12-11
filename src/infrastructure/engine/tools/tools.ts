@@ -1,5 +1,4 @@
 import {
-    dbOverviewTool,
     getAvailableDatabaseTool,
     getEnumsTool,
     getFunctionsTool,
@@ -15,7 +14,6 @@ import { semanticSearchTool } from "./search_tool.ts";
 import { updateSessionStateTool } from "./session_state.ts";
 
 export const tools: Record<string, any> = {
-    dbOverviewTool: dbOverviewTool,
     getAvailableDatabaseTool: getAvailableDatabaseTool,
     semanticSearchTool: semanticSearchTool,
     reIndexCompleteDatabase: reIndexCompleteDatabase,

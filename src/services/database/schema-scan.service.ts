@@ -1,4 +1,5 @@
 import { appContext, type DatabaseGraph, type KnowledgeDocument, type SchemaGraph } from "../../domain/index.ts";
+import { getRls } from "../../infrastructure/db/postgres/introspection/rls.query.ts";
 import { getEnums, getExtensions, getFunctions, getSchemaFingerprint, getSchemas, getSequences, getTables, getTriggers, getViews } from "../../infrastructure/index.ts";
 import { databaseToKnowledgeDocuments } from "../index.ts";
 
@@ -81,13 +82,14 @@ export async function startScan(dbId: string): Promise<boolean> {
 
 async function parseSchema(schema: string, dbId: string): Promise<SchemaGraph | undefined> {
   try {
-    const [tables, views, triggers, functions, enums, sequences] = await Promise.all([
+    const [tables, views, triggers, functions, enums, sequences, rls] = await Promise.all([
       getTables(schema, dbId),
       getViews(schema, dbId),
       getTriggers(schema, dbId),
       getFunctions(schema, dbId),
       getEnums(schema, dbId),
-      getSequences(schema, dbId)
+      getSequences(schema, dbId),
+      getRls(schema, dbId)
     ]);
 
     return {
@@ -98,6 +100,7 @@ async function parseSchema(schema: string, dbId: string): Promise<SchemaGraph | 
       functions,
       enums,
       sequences,
+      rls,
       generatedAt: new Date().toISOString(),
     };
   } catch (e) {

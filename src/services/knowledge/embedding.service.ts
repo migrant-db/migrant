@@ -16,7 +16,7 @@ export class EmbeddingService {
         const batchResults = await Promise.all(
             batches.map(async (batch) => {
                 const { embeddings } = await embedMany({
-                    model: appContext.providerSdk.textEmbeddingModel(SYS_DEFAULT_EMBEDDING_MODEL),
+                    model: appContext.providerSdk!.textEmbeddingModel(SYS_DEFAULT_EMBEDDING_MODEL),
                     values: batch,
                 });
                 if (!embeddings || embeddings.length !== batch.length) {
@@ -37,7 +37,7 @@ export class EmbeddingService {
         const targetText = texts[0] ?? ""; 
 
         const { embedding } = await embed({
-            model: appContext.providerSdk.textEmbeddingModel(SYS_DEFAULT_EMBEDDING_MODEL),
+            model: appContext.providerSdk!.textEmbeddingModel(SYS_DEFAULT_EMBEDDING_MODEL),
             value: targetText,
         });
 

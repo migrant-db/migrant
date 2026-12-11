@@ -5,6 +5,7 @@ export type KnowledgeDocumentType =
     | 'enum'
     | 'trigger'
     | 'sequence'
+    | 'rls'
     | 'extension';
 
 export interface KnowledgeDocument {

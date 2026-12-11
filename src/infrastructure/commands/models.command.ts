@@ -2,7 +2,7 @@ import { appContext } from "../../domain/app_context.ts";
 import type { CommandDefinition } from "../../domain/command-shell.ts";
 import {
   getModelById,
-  PROVIDER_MODELS,
+  APP_MODELS,
   PROVIDERS,
   setProvider,
   setProviderToLocal,
@@ -54,7 +54,7 @@ export const modelsCommand: CommandDefinition = {
         providerIdStr = undefined;
         const found = getModelById(modelIdStr);
         if (found) {
-          for (const [pId, models] of Object.entries(PROVIDER_MODELS)) {
+          for (const [pId, models] of Object.entries(APP_MODELS)) {
             if (models.some((m) => m.id === modelIdStr)) {
               providerIdStr = pId;
               break;
@@ -116,7 +116,7 @@ export const modelsCommand: CommandDefinition = {
       if (currentSession) {
         const updatedSession = tblChatSessions.setChatSession({
           ...currentSession,
-          session_token_limit: modelConfig.contextWindow,
+          session_token_limit: modelConfig.limit?.context ?? 0,
           updated_at: new Date().toISOString(),
         });
         if (updatedSession) {

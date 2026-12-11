@@ -6,8 +6,6 @@ import { tblSessionState, type ISessionState } from "../../db/sqlite/tbl_session
 import { AGENT_SYSTEM_PROMPT } from "../prompts/agent_prompt.ts";
 import { tools } from "../tools/tools.ts";
 
-const MAX_STEPS = 10;
-
 export async function runAgent(query: string, ctx: CommandContext): Promise<void> {
     const user = await appContext.services.authService.getCurrentUser();
     const databases = appContext.workspace.databases.map(db => ({
@@ -35,6 +33,7 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
     if (appContext.services.contextManager.lastTrimmedCount > 0) {
         ctx.log(`Context limit reached: ${appContext.services.contextManager.lastTrimmedCount} older message(s) left out of this request.`);
     }
+
     const startTime = Date.now();
     let thoughtTimeStr = "";
     let totalInputTokens = 0;
@@ -45,10 +44,10 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
 
     let cumulativeText = "";
     let cumulativeReasoning = "";
+    const abortController = new AbortController();
+    const stepStartLength = cumulativeText.length;
 
-    for (let step = 0; step < MAX_STEPS; step++) {
-        const abortController = new AbortController();
-        const stepStartLength = cumulativeText.length;
+    while(true) {
         const streamResult = streamText({
             model: appContext.providerSdk!(appContext.selectedModel.modelId!),
             system: systemPrompt,
@@ -57,7 +56,10 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
             toolChoice: "auto",
             maxOutputTokens: 2000,
             abortSignal: abortController.signal,
-            onError(_) { }
+            onError(streamError) {
+                ctx.error(`Stream error: ${JSON.stringify(streamError)}`);
+            },
+            
         });
 
         let isMalformed = false;
@@ -109,60 +111,64 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
             continue;
         }
 
-        const toolCalls = await streamResult.toolCalls;
-        const usage = await streamResult.usage;
+        const finishReason = await streamResult.finishReason;
         const responseMessages = await streamResult.responseMessages;
+        messages.push(...responseMessages);
+        
+        if (finishReason === 'tool-calls') {
+            const toolCalls = await streamResult.toolCalls;
+            const usage = await streamResult.usage;
 
-        totalInputTokens += usage?.inputTokens ?? 0;
-        totalOutputTokens += usage?.outputTokens ?? 0;
-        contextTokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
+            totalInputTokens += usage?.inputTokens ?? 0;
+            totalOutputTokens += usage?.outputTokens ?? 0;
+            contextTokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
 
-        if (toolCalls && toolCalls.length > 0) {
-            messages.push(...responseMessages);
-            continue;
-        }
+            if (toolCalls && toolCalls.length > 0) {
+                continue;
+            }
 
-        if (!thoughtTimeStr) {
-            const thoughtMs = Date.now() - startTime;
-            thoughtTimeStr = thoughtMs < 1000 ? `${thoughtMs}ms` : `${(thoughtMs / 1000).toFixed(1)}s`;
-        }
+            if (!thoughtTimeStr) {
+                const thoughtMs = Date.now() - startTime;
+                thoughtTimeStr = thoughtMs < 1000 ? `${thoughtMs}ms` : `${(thoughtMs / 1000).toFixed(1)}s`;
+            }
 
-        if (ctx.updateAssistantStream) {
-            ctx.updateAssistantStream({
-                text: cumulativeText,
-                reasoning: cumulativeReasoning
-            });
-        }
+            if (ctx.updateAssistantStream) {
+                ctx.updateAssistantStream({
+                    text: cumulativeText,
+                    reasoning: cumulativeReasoning
+                });
+            }
 
-        const assistantMessage = await appContext.services.memoryService.saveTurnToMemory(
-            {
-                text: cumulativeText,
-                modelId: appContext.selectedModel.modelId!,
-                provider: appContext.selectedModel.providerId ?? "unknown",
-            },
-            totalInputTokens,
-            totalOutputTokens,
-            "agent",
-            thoughtTimeStr,
-            contextTokens,
-        );
-
-        if (assistantMessage && ctx.replaceLastWithItem) {
-            ctx.replaceLastWithItem({
-                type: "assistant",
-                isStreaming: false,
-                reasoningStream: cumulativeReasoning,
-                content: {
-                    ...assistantMessage,
-                    thought_time: thoughtTimeStr,
+            const assistantMessage = await appContext.services.memoryService.saveTurnToMemory(
+                {
+                    text: cumulativeText,
+                    modelId: appContext.selectedModel.modelId!,
+                    provider: appContext.selectedModel.providerId ?? "unknown",
                 },
-            });
+                totalInputTokens,
+                totalOutputTokens,
+                "agent",
+                thoughtTimeStr,
+                contextTokens,
+            );
+
+            if (assistantMessage && ctx.replaceLastWithItem) {
+                ctx.replaceLastWithItem({
+                    type: "assistant",
+                    isStreaming: false,
+                    reasoningStream: cumulativeReasoning,
+                    content: {
+                        ...assistantMessage,
+                        thought_time: thoughtTimeStr,
+                    },
+                });
+            }
+        } else {
+            console.log('\\n\\nFinal message history:');
+            console.dir(messages, { depth: null });
+            break;
         }
-
-        return;
     }
-
-    ctx.error("Agent reached maximum steps without completing. Try rephrasing your question.");
 }
 
 function buildSystemPromptWithContext(
@@ -189,4 +195,3 @@ ${JSON.stringify(sessionState, null, 2)}` : "";
 - Connected Databases (${databases.length}): ${dbList}${stateContext}
 `;
 }
-

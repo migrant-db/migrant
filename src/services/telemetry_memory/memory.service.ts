@@ -83,7 +83,7 @@ export class MemoryService {
         let sessionId = appContext.currentChatSessionId;
         if (!sessionId) {
             const fallbackTitle = new Date().toLocaleString();
-            const tokenLimit = getModelById(appContext.selectedModel.modelId ?? '')?.contextWindow ?? 0;
+            const tokenLimit = getModelById(appContext.selectedModel.modelId ?? '')?.limit?.context ?? 0;
 
             const newSession: IChatSessionsModel = {
                 id: randomUUID(),

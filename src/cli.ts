@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
 import { initAppContext, type CommandContext } from "./domain/index.ts";
 import { answerQuestion, errorMessage, parseCommandInput, runCommand } from "./infrastructure/commands/index.ts";
+import { fetchModels } from "./infrastructure/index.ts";
 
 async function main() {
     const appContext = await initAppContext();
+    await fetchModels();
     const args = process.argv.slice(2);
 
     if (args.length === 0) {

@@ -63,7 +63,6 @@
     indexes: Index[];
   }
   
-  
   // ==============================
   // Views
   // ==============================
@@ -98,6 +97,15 @@
     functionName: string;
   }
   
+  export interface Rls {
+    schemaname: string;
+    tablename: string;
+    policyname: string;
+    roles: string[];
+    cmd: string;
+    qual: string | null;
+    with_check: string | null;
+  }
   
   // ==============================
   // Types & Objects
@@ -136,6 +144,7 @@ export interface SchemaGraph {
     functions: DatabaseFunction[];
     enums: EnumType[];
     sequences: Sequence[];
+    rls: Rls[];
     generatedAt: string;
 }
 

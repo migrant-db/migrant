@@ -9,8 +9,8 @@ export class ContextManager {
 
     calculateCostUsd(modelName: string, promptTokens: number, completionTokens: number): number {
         const modelConfig = getModelById(modelName);
-        const inputPrice = modelConfig?.inputPer1M ?? 0.20;
-        const outputPrice = modelConfig?.outputPer1M ?? 0.50;
+        const inputPrice = modelConfig?.cost?.input ?? 0.20;
+        const outputPrice = modelConfig?.cost?.output ?? 0.50;
 
         const inputCost = (promptTokens / 1_000_000) * inputPrice;
         const outputCost = (completionTokens / 1_000_000) * outputPrice;
@@ -20,7 +20,7 @@ export class ContextManager {
 
     getHistoryTokenBudget(modelId: string): number {
         const config = getModelById(modelId);
-        const contextWindow = config?.contextWindow ?? 64000;
+        const contextWindow = config?.limit?.context ?? 64000;
         return Math.min(32000, Math.max(4000, Math.floor((contextWindow - 20000) * 0.5)));
     }
 
