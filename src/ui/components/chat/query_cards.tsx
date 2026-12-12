@@ -59,7 +59,7 @@ export function QueryResult({ database, columns, rows, moreRows }: QueryResultPr
   const tableWidth = widths.reduce((sum, w) => sum + w + 3, 0);
 
   const line = (row: string[]) => row.map((cell, i) => cell.padEnd(widths[i]!)).join(" │ ");
-  const asTable = tableWidth <= width - 8;
+  const asTable = tableWidth <= width - 10;
 
   const body = asTable
     ? [line(names), widths.map((w) => "─".repeat(w)).join("─┼─"), ...cells.map(line)].join("\n")
@@ -71,10 +71,8 @@ export function QueryResult({ database, columns, rows, moreRows }: QueryResultPr
   const total = `${rows.length}${moreRows ? "+" : ""} row${rows.length === 1 && !moreRows ? "" : "s"}`;
 
   return (
-    <box style={{ flexDirection: "column", paddingLeft: 1, paddingRight: 1, marginBottom: 1 }}>
-      <text style={{ fg: theme.brandLight }}>
-        <strong>{`Result from ${database}`}</strong>
-      </text>
+    <box style={{ flexDirection: "column", paddingLeft: 3, paddingRight: 1, marginTop: 1 }}>
+      <text style={{ fg: theme.textSecondary }}>{`Result from ${database}`}</text>
       {rows.length > 0 && <text style={{ fg: theme.textPrimary }} content={body} />}
       <text style={{ fg: theme.textDim }}>
         {`${total}${shown < rows.length ? `, showing ${shown}` : ""} · not sent to the model, not saved`}

@@ -44,7 +44,8 @@ export function useChatOutputs(onSessionMessagesLoaded?: (count: number) => void
         ...(msg.thought_time ? { thoughtTime: msg.thought_time } : {}),
       };
     });
-    setOutputs(mappedOutputs);
+    // The blank keeps a following "Switched to session" line off the history.
+    setOutputs([...mappedOutputs, { type: "blank" }]);
     onSessionMessagesLoaded?.(mappedOutputs.length);
     return mappedOutputs.length;
   };

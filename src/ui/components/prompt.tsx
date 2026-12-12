@@ -108,7 +108,7 @@ export function Prompt(props: PromptProps) {
           alignItems: "center",
         }}
       >
-        <text style={{ fg: "white" }}>
+        <text style={{ fg: theme.brand }}>
           <strong>{"❯ "}</strong>
         </text>
         <input

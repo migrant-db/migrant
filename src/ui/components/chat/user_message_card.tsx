@@ -7,21 +7,9 @@ export interface UserMessageCardProps {
 
 export function UserMessageCard({ prompt }: UserMessageCardProps) {
   return (
-    <box
-      style={{
-        flexDirection: "column",
-        paddingLeft: 1,
-        paddingRight: 1,
-        marginBottom: 1,
-      }}
-    >
-      <box style={{ justifyContent: "space-between", marginBottom: 0 }}>
-        <text style={{ fg: theme.brandLight }}>
-          <strong>❯ USER PROMPT</strong>
-        </text>
-      </box>
-
-      <box style={{ marginTop: 0 }}>
+    <box style={{ flexDirection: "row", paddingLeft: 1, paddingRight: 1, marginTop: 1 }}>
+      <text style={{ fg: theme.brand, flexShrink: 0 }}>{"❯ "}</text>
+      <box style={{ flexGrow: 1, flexShrink: 1 }}>
         <text style={{ fg: theme.textPrimary }}>
           <strong>{prompt}</strong>
         </text>

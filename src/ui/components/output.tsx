@@ -2,13 +2,15 @@
 import { memo } from "react";
 import type { IChatMessageModel } from "../../infrastructure/index.ts";
 import { theme } from "../theme.ts";
-import { AssistantMessageCard } from "./chat/assistant_message_card.tsx";
 import { QueryResult, type QueryResultProps } from "./chat/query_cards.tsx";
+import { AssistantText, ToolLine } from "./chat/step_cards.tsx";
 import { UserMessageCard } from "./chat/user_message_card.tsx";
 
 export type OutputItem =
   | { type: "assistant"; text: string; thoughtTime?: string }
   | ({ type: "result" } & QueryResultProps)
+  | { type: "step"; text: string }
+  | { type: "tool"; text: string }
   | { type: "user"; content: IChatMessageModel }
   | { type: "text"; text: string }
   | { type: "success"; text: string }
@@ -22,12 +24,13 @@ export const Output = memo(function Output({ item }: { item: OutputItem }) {
       return <UserMessageCard prompt={item.content.content} />;
 
     case "assistant":
-      return (
-        <AssistantMessageCard
-          response={item.text}
-          {...(item.thoughtTime ? { thoughtTime: item.thoughtTime } : {})}
-        />
-      );
+      return <AssistantText text={item.text} elapsed={item.thoughtTime} />;
+
+    case "step":
+      return <AssistantText text={item.text} />;
+
+    case "tool":
+      return <ToolLine text={item.text} />;
 
     case "result":
       return <QueryResult {...item} />;

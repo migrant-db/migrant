@@ -10,15 +10,6 @@ export const theme = {
     accent: "#38bdf8",         // Sky Cyan (Model Badges & Active Links)
     purple: "#c084fc",         // Soft Purple (SQL Keywords & Types)
 
-    // Dynamic Thinking & Stream Badges
-    thinkingAccents: [
-        "#38bdf8", // Cyan
-        "#c084fc", // Violet
-        "#f59e0b", // Amber
-        "#34d399", // Emerald
-        "#f472b6", // Pink/Magenta
-    ],
-
     // Status & Telemetry Indicators
     success: "#10b981",        // Connected Green ✓ [●]
     warning: "#f59e0b",        // Amber Alert ⚡
@@ -27,6 +18,7 @@ export const theme = {
 
     // Text Hierarchy
     textPrimary: "#f9fafb",    // High Contrast Crisp White Text
+    textCode: "#d4d4d8",       // Identifiers and inline code
     textSecondary: "#9ca3af",  // Muted Subtitle Text (Gray 400)
     textDim: "#6b7280",        // Dimmed Structural Hints (Gray 500)
     textSubtle: "#374151",     // Background Track Details (Gray 700)

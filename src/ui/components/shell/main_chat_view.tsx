@@ -2,8 +2,8 @@
 import type { AskOptions, QueryRequest } from "../../../domain/index.ts";
 import type { IChatSessionsModel } from "../../../infrastructure/index.ts";
 import { theme } from "../../theme.ts";
-import { AssistantMessageCard } from "../chat/assistant_message_card.tsx";
 import { QueryConfirm } from "../chat/query_cards.tsx";
+import { AssistantText } from "../chat/step_cards.tsx";
 import { Output, type OutputItem } from "../output.tsx";
 import type { ParameterCommandType } from "../popups/index.ts";
 import { CommandParameterPopup } from "../popups/index.ts";
@@ -87,13 +87,8 @@ export function MainChatView({
               wrapperOptions: { backgroundColor: theme.bgCanvas },
               viewportOptions: { backgroundColor: theme.bgCanvas },
               contentOptions: { backgroundColor: theme.bgCanvas },
-              scrollbarOptions: {
-                showArrows: true,
-                trackOptions: {
-                  foregroundColor: theme.brandLight,
-                  backgroundColor: theme.borderPrimary,
-                },
-              },
+              // Hidden: the wheel and arrow keys still scroll.
+              scrollbarOptions: { visible: false },
             }}
           >
             {outputs.map((item, index) => (
@@ -104,7 +99,7 @@ export function MainChatView({
 
             {live ? (
               <box style={{ width: mainWidth, flexShrink: 0 }}>
-                <AssistantMessageCard response={live} />
+                <AssistantText text={live} streaming />
               </box>
             ) : null}
 
@@ -116,7 +111,7 @@ export function MainChatView({
           </scrollbox>
         </box>
 
-        <box style={{ width: mainWidth, flexShrink: 0, flexDirection: "column" }}>          
+        <box style={{ width: mainWidth, flexShrink: 0, flexDirection: "column", marginTop: 1 }}>          
           {pendingQuery && onAnswerQuery ? (
             <QueryConfirm request={pendingQuery} onAnswer={onAnswerQuery} />
           ) : null}
@@ -148,7 +143,7 @@ export function MainChatView({
           ) : null}
           {runKind === "idle" && activePopup == null && (
             <box style={{ flexDirection: "row", justifyContent: "space-between", paddingLeft: 1, paddingRight: 1, borderColor: theme.borderPrimary }}>
-              <text style={{ fg: theme.badgeModel }}>
+              <text style={{ fg: theme.textDim }}>
                 {`[ Active DBs: ${databases?.length || 0} ] | [ Model: ${activeModel || "Unknown"} ] | [ Type /info ]`}
               </text>
             </box>

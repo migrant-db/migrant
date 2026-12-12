@@ -85,8 +85,8 @@ export function Shell({ onExit }: ShellProps) {
         backgroundColor: theme.bgCanvas,
         paddingLeft: 2,
         paddingRight: 2,
-        paddingTop: 2,
-        paddingBottom: 2,
+        paddingTop: 1,
+        paddingBottom: 1,
       }}
     >
       {isHero ? (

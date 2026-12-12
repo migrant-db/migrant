@@ -4,7 +4,7 @@ import type { CommandContext, DatabaseCollection } from "../../../domain/index.t
 import { appContext } from "../../../domain/index.ts";
 import { tblSessionState, type ISessionState } from "../../db/sqlite/tbl_session_state.ts";
 import { AGENT_SYSTEM_PROMPT } from "../prompts/agent_prompt.ts";
-import { TOOL_STATUS, tools } from "../tools/tools.ts";
+import { TOOL_STATUS, toolLine, tools } from "../tools/tools.ts";
 import { getModelById } from "../../index.ts";
 
 export async function runAgent(query: string, ctx: CommandContext): Promise<void> {
@@ -38,6 +38,22 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
     let stepCount = 0;
 
     let cumulativeText = "";
+    let stepText = "";
+    const toolLines = new Map<string, string>();
+
+    // Time spent waiting for the user to approve a query is not the agent's.
+    let waitedMs = 0;
+    const confirmQuery = ctx.confirmQuery;
+    if (confirmQuery) {
+        ctx.confirmQuery = async (request) => {
+            const askedAt = Date.now();
+            try {
+                return await confirmQuery(request);
+            } finally {
+                waitedMs += Date.now() - askedAt;
+            }
+        };
+    }
 
     try {
         while (true) {
@@ -70,10 +86,21 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
             try {
                 for await (const chunk of streamResult.stream) {
                     if (chunk.type === "text-delta") {
+                        if (!stepText && cumulativeText) cumulativeText += "\n\n";
                         cumulativeText += chunk.text;
-                        ctx.setLive?.(cumulativeText);
+                        stepText += chunk.text;
+                        ctx.setLive?.(stepText);
                     } else if (chunk.type === "tool-call") {
+                        flushStepText();
+                        const line = toolLine(chunk.toolName, chunk.input, (id) => appContext.workspace.getDb(id)?.name);
+                        if (line) {
+                            toolLines.set(chunk.toolCallId, line);
+                            ctx.output?.({ type: "tool", text: line });
+                        }
                         ctx.setStatus?.(TOOL_STATUS[chunk.toolName] ?? "Working");
+                    } else if (chunk.type === "tool-error") {
+                        const line = toolLines.get(chunk.toolCallId);
+                        if (line) ctx.output?.({ type: "tool", text: `${line} · failed` });
                     }
                 }
             } catch (error) {
@@ -119,17 +146,25 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
         await finalize(cumulativeText);
     }
 
+    function flushStepText() {
+        if (stepText.trim()) ctx.output?.({ type: "step", text: stepText.trim() });
+        stepText = "";
+        ctx.setLive?.(null);
+    }
+
     async function finalize(text: string) {
         ctx.setStatus?.(null);
         ctx.setLive?.(null);
         if (!text.trim()) return;
 
         if (!thoughtTimeStr) {
-            const thoughtMs = Date.now() - startTime;
+            const thoughtMs = Date.now() - startTime - waitedMs;
             thoughtTimeStr = thoughtMs < 1000 ? `${thoughtMs}ms` : `${(thoughtMs / 1000).toFixed(1)}s`;
         }
 
-        ctx.output?.({ type: "assistant", text, thoughtTime: thoughtTimeStr });
+        if (stepText.trim()) {
+            ctx.output?.({ type: "assistant", text: stepText, thoughtTime: thoughtTimeStr });
+        }
 
         await appContext.services.memoryService.saveTurnToMemory(
             {

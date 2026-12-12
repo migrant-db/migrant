@@ -108,14 +108,16 @@ export function useCommandExecutor({
         }
 
         if (!command) {
+          appendOutput({ type: "blank" });
           appendOutput({ type: "error", text: `Unknown command: /${parsed.name}` });
           appendOutput({ type: "text", text: "Type /help to see available commands." });
           return;
         }
 
         startRunning(command.busyLabel ?? "Working");
-        await runCommand(command, parsed.args, ctx);
+        // Command output has no margin of its own, unlike chat blocks.
         if (command.name !== "clear") appendOutput({ type: "blank" });
+        await runCommand(command, parsed.args, ctx);
       } else if (value === "clear") {
         ctx.clear();
       } else {
@@ -125,11 +127,9 @@ export function useCommandExecutor({
         }
         startRunning(""); // empty label: the spinner picks a loading word
         await answerQuestion(value, ctx);
-        appendOutput({ type: "blank" });
       }
     } catch (error) {
       appendOutput({ type: "error", text: errorMessage(error) });
-      appendOutput({ type: "blank" });
     } finally {
       setLive(null);
       setStatus(null);

@@ -1,5 +1,6 @@
 /** @jsxImportSource @opentui/react */
 import { useEffect, useState } from "react";
+import { theme } from "../theme.ts";
 
 const FRAMES = ["·  ", "·· ", "···", " ··", "  ·", "   "];
 const FRAME_MS = 120;
@@ -20,9 +21,9 @@ export function Spinner({ label }: { label?: string | undefined }) {
   const text = (label || word).replace(/\.+$/, "");
 
   return (
-    <box style={{ flexDirection: "row" }}>
-      <text style={{ fg: "#3d7a5c" }}>{FRAMES[tick % FRAMES.length]}</text>
-      <text style={{ fg: "#5a5a5a" }}>{` ${text}...${seconds > 0 ? ` (${seconds}s)` : ""}`}</text>
+    <box style={{ flexDirection: "row", paddingLeft: 1 }}>
+      <text style={{ fg: theme.textSecondary }}>{FRAMES[tick % FRAMES.length]}</text>
+      <text style={{ fg: theme.textDim }}>{` ${text}...${seconds > 0 ? ` (${seconds}s)` : ""}`}</text>
     </box>
   );
 }

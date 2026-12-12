@@ -1,127 +1,46 @@
 /** @jsxImportSource @opentui/react */
+import { RGBA, SyntaxStyle } from "@opentui/core";
 import { theme } from "../../theme.ts";
+
+// Weight and brightness only: color is kept for warnings and errors.
+let style: SyntaxStyle | null = null;
+
+function markdownStyle(): SyntaxStyle {
+  const color = (hex: string) => RGBA.fromHex(hex);
+  style ??= SyntaxStyle.fromStyles({
+    default: { fg: color(theme.textPrimary) },
+    conceal: { fg: color(theme.textDim) },
+    "markup.heading": { fg: color(theme.textPrimary), bold: true },
+    "markup.strong": { fg: color(theme.textPrimary), bold: true },
+    "markup.italic": { fg: color(theme.textPrimary), italic: true },
+    "markup.raw": { fg: color(theme.textCode) },
+    "markup.list": { fg: color(theme.textSecondary) },
+    "markup.quote": { fg: color(theme.textSecondary) },
+    "markup.link": { fg: color(theme.textSecondary) },
+    "markup.link.label": { fg: color(theme.textPrimary), underline: true },
+    "markup.link.url": { fg: color(theme.textSecondary) },
+  });
+  return style;
+}
 
 export interface MarkdownRendererProps {
   content: string;
+  /** True while text is still arriving. */
+  streaming?: boolean;
 }
 
-export function MarkdownRenderer({ content }: MarkdownRendererProps) {
-  if (!content) return <text style={{ fg: theme.textDim }}>...</text>;
-
-  const blocks = parseMarkdownBlocks(content);
+export function MarkdownRenderer({ content, streaming = false }: MarkdownRendererProps) {
+  // Models often leave several blank lines between sections; show one.
+  const tidy = content.trim().replace(/\n\s*\n(\s*\n)+/g, "\n\n");
 
   return (
-    <box style={{ flexDirection: "column", gap: 1 }}>
-      {blocks.map((block, idx) => {
-        if (block.type === "code") {
-          return (
-            <box
-              key={idx}
-              style={{
-                flexDirection: "column",
-                paddingLeft: 1,
-                paddingRight: 1,
-              }}
-            >
-              <box style={{ justifyContent: "space-between", marginBottom: 0 }}>
-                <text style={{ fg: theme.brandLight }}>
-                  <strong>[{block.language ? block.language.toUpperCase() : "SQL"}]</strong>
-                </text>
-              </box>
-              <text style={{ fg: theme.accent }} content={block.code} />
-            </box>
-          );
-        }
-
-        if (block.type === "table") {
-          return (
-            <box key={idx} style={{ flexDirection: "column" }}>
-              <text style={{ fg: theme.brandLight }} content={block.rawTable} />
-            </box>
-          );
-        }
-
-        return (
-          <text key={idx} style={{ fg: theme.textPrimary }} wrapMode="word" content={block.text} />
-        );
-
-      })}
-    </box>
+    <markdown
+      content={tidy}
+      syntaxStyle={markdownStyle()}
+      fg={theme.textPrimary}
+      streaming={streaming}
+      conceal
+      tableOptions={{ style: "grid", widthMode: "content", borderColor: theme.textSubtle, wrapMode: "word", cellPaddingX: 1 }}
+    />
   );
-}
-
-interface CodeBlock {
-  type: "code";
-  language: string;
-  code: string;
-}
-
-interface TableBlock {
-  type: "table";
-  rawTable: string;
-}
-
-interface TextBlock {
-  type: "text";
-  text: string;
-}
-
-type ParsedBlock = CodeBlock | TableBlock | TextBlock;
-
-function parseMarkdownBlocks(rawText: string): ParsedBlock[] {
-  const blocks: ParsedBlock[] = [];
-  const lines = rawText.split("\n");
-  let inCodeBlock = false;
-  let codeLang = "";
-  let codeLines: string[] = [];
-  let textBuffer: string[] = [];
-
-  const flushTextBuffer = () => {
-    if (textBuffer.length > 0) {
-      const text = textBuffer.join("\n").trim();
-      if (text) {
-        if (text.includes("|") && text.includes("-|-")) {
-          blocks.push({ type: "table", rawTable: text });
-        } else {
-          blocks.push({ type: "text", text });
-        }
-      }
-      textBuffer = [];
-    }
-  };
-
-  for (const line of lines) {
-    if (line.trim().startsWith("```")) {
-      if (inCodeBlock) {
-        blocks.push({
-          type: "code",
-          language: codeLang || "sql",
-          code: codeLines.join("\n"),
-        });
-        codeLines = [];
-        codeLang = "";
-        inCodeBlock = false;
-      } else {
-        flushTextBuffer();
-        inCodeBlock = true;
-        codeLang = line.trim().replace(/^```/, "").trim();
-      }
-    } else if (inCodeBlock) {
-      codeLines.push(line);
-    } else {
-      textBuffer.push(line);
-    }
-  }
-
-  flushTextBuffer();
-
-  if (inCodeBlock && codeLines.length > 0) {
-    blocks.push({
-      type: "code",
-      language: codeLang || "sql",
-      code: codeLines.join("\n"),
-    });
-  }
-
-  return blocks;
 }
