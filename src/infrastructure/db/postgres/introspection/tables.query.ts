@@ -120,22 +120,23 @@ export async function getTables(schema: string, dbId: string): Promise<Record<st
 
 export function getColumnsQuery(): string {
   return `
-    SELECT 
-      c.table_name,
-      c.column_name,
-      c.data_type,
-      c.is_nullable,
-      c.column_default,
-      c.ordinal_position
-    FROM information_schema.columns c
-    JOIN information_schema.tables t
-      ON t.table_schema = c.table_schema
-      AND t.table_name = c.table_name
-    WHERE c.table_schema = $1
-      AND t.table_type = 'BASE TABLE'
-    ORDER BY
-      c.table_name,
-      c.ordinal_position
+    SELECT
+      c.relname AS table_name,
+      a.attname AS column_name,
+      pg_catalog.format_type(a.atttypid, a.atttypmod) AS data_type,
+      CASE WHEN a.attnotnull OR ty.typnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+      CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(d.adbin, d.adrelid) END AS column_default,
+      a.attnum AS ordinal_position
+    FROM pg_catalog.pg_attribute a
+    JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_catalog.pg_type ty ON ty.oid = a.atttypid
+    LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+    WHERE n.nspname = $1
+      AND c.relkind IN ('r', 'p')
+      AND a.attnum > 0
+      AND NOT a.attisdropped
+    ORDER BY c.relname, a.attnum
   `;
 }
 

@@ -1,8 +1,9 @@
 /** @jsxImportSource @opentui/react */
-import type { AskOptions } from "../../../domain/index.ts";
+import type { AskOptions, QueryRequest } from "../../../domain/index.ts";
 import type { IChatSessionsModel } from "../../../infrastructure/index.ts";
 import { theme } from "../../theme.ts";
 import { AssistantMessageCard } from "../chat/assistant_message_card.tsx";
+import { QueryConfirm } from "../chat/query_cards.tsx";
 import { Output, type OutputItem } from "../output.tsx";
 import type { ParameterCommandType } from "../popups/index.ts";
 import { CommandParameterPopup } from "../popups/index.ts";
@@ -17,6 +18,8 @@ export interface MainChatViewProps {
   runKind: "idle" | "running" | "form";
   runLabel?: string | undefined;
   spinnerVisible: boolean;
+  pendingQuery?: QueryRequest | null;
+  onAnswerQuery?: (approved: boolean) => void;
   activePopup: ParameterCommandType | null;
   onParameterSubmit: (paramValue: string) => void;
   onClosePopup: () => void;
@@ -40,6 +43,8 @@ export function MainChatView({
   runKind,
   runLabel,
   spinnerVisible,
+  pendingQuery,
+  onAnswerQuery,
   activePopup,
   onParameterSubmit,
   onClosePopup,
@@ -103,7 +108,7 @@ export function MainChatView({
               </box>
             ) : null}
 
-            {runKind === "running" && spinnerVisible && (
+            {runKind === "running" && spinnerVisible && !pendingQuery && (
               <box style={{ width: mainWidth, marginTop: 1, flexShrink: 0 }}>
                 <Spinner label={status ?? runLabel} />
               </box>
@@ -112,6 +117,9 @@ export function MainChatView({
         </box>
 
         <box style={{ width: mainWidth, flexShrink: 0, flexDirection: "column" }}>          
+          {pendingQuery && onAnswerQuery ? (
+            <QueryConfirm request={pendingQuery} onAnswer={onAnswerQuery} />
+          ) : null}
           {runKind === "idle" ? (
             <Prompt
               value={input}

@@ -32,6 +32,8 @@ export function Shell({ onExit }: ShellProps) {
     closePopup,
     handleParameterSubmit,
     spinnerVisible,
+    pendingQuery,
+    answerQuery,
     formInputProps,
     handleSubmit,
     auth,
@@ -115,6 +117,8 @@ export function Shell({ onExit }: ShellProps) {
           runKind={run.kind}
           runLabel={run.kind !== "idle" ? run.label : undefined}
           spinnerVisible={spinnerVisible}
+          pendingQuery={pendingQuery}
+          onAnswerQuery={answerQuery}
           activePopup={activePopup}
           onParameterSubmit={handleParameterSubmit}
           onClosePopup={closePopup}

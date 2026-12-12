@@ -1,63 +1,57 @@
 import { tool } from "ai";
 import z from "zod";
+import { appContext } from "../../../domain/app_context.ts";
 import { pool } from "../../db/index.ts";
-import { validateGeneratedSql } from "../core/db_overview.ts";
+import { errorForModel, MAX_RESULT_ROWS, runReadOnlyQuery } from "../../db/postgres/read_only.ts";
 
-const MAX_ROWS = 100;
-const MAX_RESULT_CHARS = 20_000;
-
-/** Keep tool output small: it is re-sent to the model on every later step. */
-function capRows(rows: Record<string, unknown>[]) {
-    let kept = rows.slice(0, MAX_ROWS);
-    while (kept.length > 1 && JSON.stringify(kept).length > MAX_RESULT_CHARS) {
-        kept = kept.slice(0, Math.ceil(kept.length / 2));
-    }
-    return kept;
-}
+let queue: Promise<unknown> = Promise.resolve();
 
 export const executeQueryTool = tool({
-    description: `Execute a read-only SQL query against the connected database and return results to the user. 
-    IMPORTANT: Only call this tool AFTER explicitly asking the user for permission.
-    Only use for SELECT queries. Never for INSERT, UPDATE, DELETE, DROP.`,
+    description: `Run one read-only SELECT (or WITH) query against a connected database.
+    The application shows the SQL to the user and asks for approval, so call this directly without asking in chat first.
+    The rows are displayed to the user on screen. They are NOT returned to you: you only get column names and the row count.`,
     inputSchema: z.object({
-        sql: z.string().describe("The validated SELECT query to execute"),
+        sql: z.string().describe("A single SELECT or WITH query"),
         dbId: z.string().describe("Database ID to run the query against"),
-        userConfirmed: z.boolean().describe("Whether user has confirmed they want to run this query"),
     }),
-    execute: async ({ sql, dbId, userConfirmed }) => {
-        if (!userConfirmed) {
-            return { 
-                status: "pending_confirmation",
-                message: "Waiting for user confirmation before executing."
-            };
-        }
-
-        const validation = validateGeneratedSql(sql, false);
-        if (!validation.valid || !validation.cleanSql) {
-            return { 
-                status: "rejected",
-                error: `Query rejected: ${validation.error}` 
-            };
-        }
-
-        try {
-            const result = await pool.query(dbId, validation.cleanSql);
-            const rows = capRows(result.rows);
-            return {
-                status: "success",
-                rowCount: result.rowCount,
-                ...(rows.length < result.rows.length
-                    ? { truncated: true, note: `Only the first ${rows.length} of ${result.rows.length} rows are shown. Tell the user, and suggest a LIMIT or narrower query.` }
-                    : {}),
-                columns: result.fields.map(f => f.name),
-                rows,
-                executedSql: validation.cleanSql,
-            };
-        } catch (err) {
-            return { 
-                status: "error",
-                error: (err as Error).message 
-            };
-        }
-    }
+    execute: ({ sql, dbId }) => {
+        const run = queue.then(() => confirmAndRun(sql.trim(), dbId));
+        queue = run.catch(() => { });
+        return run;
+    },
 });
+
+async function confirmAndRun(sql: string, dbId: string) {
+    const ctx = appContext.commandCtx;
+    const database = appContext.workspace.getDb(dbId);
+    if (!database) return { status: "error", error: `Database ${dbId} is not connected.` };
+    if (!ctx?.confirmQuery || !ctx.output) {
+        return { status: "unavailable", error: "Queries need the interactive app." };
+    }
+
+    try {
+        const role = await pool.query(dbId, "SELECT current_setting('is_superuser') AS superuser");
+        const approved = await ctx.confirmQuery({
+            sql,
+            database: database.name,
+            superuser: role.rows[0]?.superuser === "on",
+        });
+        if (!approved) {
+            return { status: "declined", message: "The user declined to run this query. Do not retry unless asked." };
+        }
+
+        const result = await runReadOnlyQuery(pool.getPool(dbId)!, sql);
+
+        ctx.output({ type: "result", database: database.name, ...result });
+
+        return {
+            status: "success",
+            columns: result.columns,
+            rowCount: result.moreRows ? `more than ${MAX_RESULT_ROWS}` : result.rows.length,
+            note: "The rows are on the user's screen. You cannot see them, so never state or guess any value.",
+        };
+    } catch (error) {
+        ctx.error(`Query failed: ${(error as Error).message}`);
+        return { status: "error", error: errorForModel(error) };
+    }
+}

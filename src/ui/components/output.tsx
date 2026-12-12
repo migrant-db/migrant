@@ -3,10 +3,12 @@ import { memo } from "react";
 import type { IChatMessageModel } from "../../infrastructure/index.ts";
 import { theme } from "../theme.ts";
 import { AssistantMessageCard } from "./chat/assistant_message_card.tsx";
+import { QueryResult, type QueryResultProps } from "./chat/query_cards.tsx";
 import { UserMessageCard } from "./chat/user_message_card.tsx";
 
 export type OutputItem =
   | { type: "assistant"; text: string; thoughtTime?: string }
+  | ({ type: "result" } & QueryResultProps)
   | { type: "user"; content: IChatMessageModel }
   | { type: "text"; text: string }
   | { type: "success"; text: string }
@@ -26,6 +28,9 @@ export const Output = memo(function Output({ item }: { item: OutputItem }) {
           {...(item.thoughtTime ? { thoughtTime: item.thoughtTime } : {})}
         />
       );
+
+    case "result":
+      return <QueryResult {...item} />;
 
     case "text":
       return (

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { appContext, type AskOptions, type CommandContext } from "../../domain/index.ts";
+import { appContext, type AskOptions, type CommandContext, type QueryRequest } from "../../domain/index.ts";
 import { answerQuestion, errorMessage, parseCommandInput, runCommand } from "../../infrastructure/commands/index.ts";
 import type { OutputItem } from "../components/output.tsx";
 import type { ParameterCommandType } from "../components/popups/index.ts";
@@ -25,6 +25,8 @@ export interface UseCommandExecutorReturn {
   setInput: (value: string) => void;
   run: RunState;
   spinnerVisible: boolean;
+  pendingQuery: QueryRequest | null;
+  answerQuery: (approved: boolean) => void;
   formInputProps: AskOptions;
   executeInput: (value: string) => Promise<void>;
   handleSubmit: (rawValue: string) => void;
@@ -45,6 +47,16 @@ export function useCommandExecutor({
   const [formOptions, setFormOptions] = useState<AskOptions | null>(null);
   const [spinnerVisible, setSpinnerVisible] = useState(false);
 
+  const [pendingQuery, setPendingQuery] = useState<QueryRequest | null>(null);
+  const queryResolver = useRef<((approved: boolean) => void) | null>(null);
+
+  const answerQuery = (approved: boolean) => {
+    const resolve = queryResolver.current;
+    queryResolver.current = null;
+    setPendingQuery(null);
+    resolve?.(approved);
+  };
+
   const askResolver = useRef<((value: string) => void) | null>(null);
   const busyLabel = useRef("Working");
 
@@ -64,6 +76,11 @@ export function useCommandExecutor({
     setLive,
     setStatus,
     output: appendOutput,
+    confirmQuery: (request) =>
+      new Promise<boolean>((resolve) => {
+        queryResolver.current = resolve;
+        setPendingQuery(request);
+      }),
     success: (text) => appendOutput({ type: "success", text }),
     error: (text) => appendOutput({ type: "error", text }),
     clear: clearOutputs,
@@ -116,6 +133,7 @@ export function useCommandExecutor({
     } finally {
       setLive(null);
       setStatus(null);
+      answerQuery(false);
       setFormOptions(null);
       setRun({ kind: "idle" });
       void refreshStatus();
@@ -189,6 +207,8 @@ export function useCommandExecutor({
     setInput,
     run,
     spinnerVisible,
+    pendingQuery,
+    answerQuery,
     formInputProps,
     executeInput,
     handleSubmit,

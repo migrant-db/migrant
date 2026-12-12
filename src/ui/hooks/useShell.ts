@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { appContext, type AskOptions } from "../../domain/index.ts";
+import { appContext, type AskOptions, type QueryRequest } from "../../domain/index.ts";
 import type { IChatSessionsModel } from "../../infrastructure/index.ts";
 import { emitEvent } from "../../utils/index.ts";
 import type { OutputItem } from "../components/output.tsx";
@@ -32,6 +32,8 @@ export interface UseShellReturn {
   closePopup: () => void;
   handleParameterSubmit: (paramValue: string) => void;
   spinnerVisible: boolean;
+  pendingQuery: QueryRequest | null;
+  answerQuery: (approved: boolean) => void;
   formInputProps: AskOptions;
   handleSubmit: (rawValue: string) => void;
   auth: UseAuthReturn;
@@ -126,6 +128,8 @@ export function useShell(onExit: () => void): UseShellReturn {
     closePopup: popupState.closePopup,
     handleParameterSubmit,
     spinnerVisible: commandExecutor.spinnerVisible,
+    pendingQuery: commandExecutor.pendingQuery,
+    answerQuery: commandExecutor.answerQuery,
     formInputProps: commandExecutor.formInputProps,
     handleSubmit: commandExecutor.handleSubmit,
     auth,
