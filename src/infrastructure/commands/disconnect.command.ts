@@ -30,7 +30,7 @@ export const disconnectCommand: CommandDefinition = {
 
     ctx.busy(`Disconnecting ${targetDb!.name}...`);
     await pool.close(targetDb!.id);
-    appContext.workspace.removeDbFromWorkspace(targetDb!.id);
+    await appContext.workspace.removeDbFromWorkspace(targetDb!.id);
     
     emitEvent.emit('update-databases');
     ctx.success(`Disconnected from ${targetDb!.name}`);

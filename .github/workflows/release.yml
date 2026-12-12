@@ -43,4 +43,3 @@ jobs:
             migrant-cli-linux-arm64
             migrant-cli-macos-arm64
             migrant-cli-macos-x64
-            migrant-cli-windows-x64.exe

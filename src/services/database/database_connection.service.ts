@@ -23,10 +23,8 @@ export class DatabaseConnectionService {
             userId: user.id,
         };
 
-        appContext.workspace.removeDbFromWorkspace(dbId);
         appContext.workspace.addDbToWorkspace(payLoad);
-
-        tblDatabases.setLocalDb(payLoad, user.id);
+        await tblDatabases.setLocalDb(payLoad, user.id);
 
         return dbId;
     }

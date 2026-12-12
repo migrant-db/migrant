@@ -1,4 +1,5 @@
 import { pool, tblDatabases, tblUserSession } from "../infrastructure/index.ts";
+import { credentialStore } from "../infrastructure/security/credential_store.ts";
 
 export type DatabaseType = "postgres" | "my-sql" | "mongodb";
 
@@ -31,7 +32,7 @@ export class WorkSpace {
     }
 
     addDbToWorkspace(db: DatabaseCollection): void {
-        this.databases.push(db);
+        this.databases = [...this.databases.filter((d) => d.id !== db.id), db];
     }
 
     async updateDb(dbId: string, patch: Partial<DatabaseCollection>): Promise<void> {
@@ -49,9 +50,11 @@ export class WorkSpace {
         this.databases = updatedList;
     }
 
-    removeDbFromWorkspace(dbId: string): void {
+    async removeDbFromWorkspace(dbId: string): Promise<void> {
+        const key = this.getDb(dbId)?.connectionStringKey;
         this.databases = this.databases.filter((db) => db.id !== dbId);
         tblDatabases.deleteLocalWorkspaceDb(dbId);
+        if (key) await credentialStore.delete(key);
     }
 
     getDb(dbId: string): DatabaseCollection | undefined {

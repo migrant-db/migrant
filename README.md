@@ -17,7 +17,7 @@ bun add -g migrant-cli
 
 **Install via curl:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/migrant-db/migrant/main/install.sh | bash
+curl -fsSL https://migrant.sh/install.sh | bash
 ```
 
 **Install via brew:**
@@ -55,7 +55,7 @@ Migrant focuses on deep database introspection and natural language retrieval di
 * **Interactive Terminal Interface:** Built with Bun + OpenTUI for a blazingly fast, responsive CLI experience.
 * **Authentication & Keyring Integration:** Secure web login flow via Supabase, with sessions stored locally in SQLite and database credentials saved directly in OS credential keychains.
 * **PostgreSQL Schema Scanner:** Deep extraction of database schemas, tables, columns, data types, primary keys, foreign key relationships, and constraints.
-* **Live Schema Lookup:** The assistant reads the current schema from PostgreSQL when it needs it, so there is nothing to index or keep in sync.
+* **Live Schema Lookup:** The assistant reads the current schema from PostgreSQL as your questions need it.
 * **Natural Language Query Engine:** Ask natural language questions in the CLI about connected database structures and relationships, powered by multi-provider LLM integrations (OpenAI, Anthropic, DeepSeek, Groq, OpenRouter).
 * **Multi-Database Workspaces:** Support for connecting, persisting, and switching between multiple databases (e.g., `production`, `staging`) inside a single local workspace.
 

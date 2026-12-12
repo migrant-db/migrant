@@ -29,4 +29,5 @@ export * from "./postgres/introspection/tables.query.ts";
 export * from "./postgres/introspection/triggers.query.ts";
 
 export * from "./postgres/introspection/views.query.ts";
+
 export * from "./postgres/introspection/rls.query.ts";

@@ -40,8 +40,7 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
     let cumulativeText = "";
     let stepText = "";
     const toolLines = new Map<string, string>();
-
-    // Time spent waiting for the user to approve a query is not the agent's.
+    
     let waitedMs = 0;
     const confirmQuery = ctx.confirmQuery;
     if (confirmQuery) {

@@ -9,8 +9,18 @@ export class PoolConnector {
         const dbId = await appContext.services.databaseConnectionService.registerConnection(dbUrl);
         if (!dbId) return null;
 
+        void this.pools[dbId]?.end();
         this.pools[dbId] = this.createPool(dbUrl);
         return dbId;
+    }
+    
+    async verify(dbUrl: string): Promise<void> {
+        const probe = this.createPool(dbUrl);
+        try {
+            await probe.query("SELECT 1");
+        } finally {
+            await probe.end();
+        }
     }
 
     getPool(dbId: string) {
@@ -22,7 +32,7 @@ export class PoolConnector {
         if (!pool) return;
         await pool.end();
         delete this.pools[dbId];
-        appContext.workspace.removeDbFromWorkspace(dbId);
+        await appContext.workspace.removeDbFromWorkspace(dbId);
     }
 
     async query<T extends QueryResultRow = QueryResultRow>(
