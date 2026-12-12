@@ -14,7 +14,6 @@ const MODELS_KEY = 'CACHED_MODELS';
 export type ModelsType = {
   id: string;
   name: string;
-  description: string;
   cost?: { input: number; output: number };
   limit?: { context: number; output: number };
   reasoning?: boolean;
@@ -55,38 +54,6 @@ export interface ProviderConfig {
   apiKeyEnv: string;
   apiKeyUrl: string;
   create: (apiKey: string) => Promise<ProviderSDK>;
-}
-
-async function _fetchProviderModels(): Promise<string> {
-  const res = await fetch('https://models.dev/api.json');
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch models.dev: ${res.status}`);
-  }
-
-  const catalog = (await res.json()) as Record<string, ProviderType>;
-  const result = {} as Record<ProviderId, ModelsType[]>;
-
-  for (const providerId of SUPPORTED_PROVIDERS) {
-    const providerEntry = catalog[providerId];
-    if (!providerEntry?.models) {
-      continue;
-    }
-
-    result[providerId] = Object.values(providerEntry.models).map((m) => {
-      return ({
-        id: m.id,
-        name: m.name,
-        description: m.description,
-        cost: m.cost ?? { input: 0, output: 0 },
-        limit: m.limit ?? { context: 0, output: 0 },
-        reasoning: m.reasoning ?? false,
-        tool_call: m.tool_call ?? false,
-      });
-    });
-  }
-
-  return JSON.stringify(result);
 }
 
 export const PROVIDERS: ProviderConfig[] = [
@@ -169,8 +136,34 @@ export const PROVIDERS: ProviderConfig[] = [
   },
 ];
 
+async function _fetchProviderModels(): Promise<string> {
+  const res = await fetch('https://models.dev/api.json');
+  if (!res.ok) {
+    throw new Error(`Failed to fetch models.dev: ${res.status}`);
+  }
+
+  const all = (await res.json()) as Record<string, ProviderType>;
+  const result = {} as Record<ProviderId, ModelsType[]>;
+
+  for (const providerId of SUPPORTED_PROVIDERS) {
+    const models = all[providerId]?.models;
+    result[providerId] = models
+      ? Object.values(models).map((m) => ({
+          id: m.id,
+          name: m.name,
+          cost: m.cost ?? { input: 0, output: 0 },
+          limit: m.limit ?? { context: 0, output: 0 },
+          reasoning: m.reasoning ?? false,
+          tool_call: m.tool_call ?? false,
+        }))
+      : [];
+  }
+
+  return JSON.stringify(result);
+}
+
 export function getModels(id: ProviderId): ModelsType[] {
-  return APP_MODELS[id];
+  return APP_MODELS[id] ?? [];
 }
 
 export function getModelById(id: string): ModelsType | undefined {
@@ -203,10 +196,12 @@ export function setProviderToLocal(provider: IProvider) {
   tblProvider.setProvider(provider);
 }
 
-let _models: Record<ProviderId, ModelsType[]> = {} as Record<ProviderId, ModelsType[]>;
-export async function fetchModels() {
-  const appModels = JSON.parse(await appMemo.getOrFetch(MODELS_KEY, _fetchProviderModels, 60 * 60 * 60)) as Record<ProviderId, ModelsType[]>;
-  _models = appModels;
-}
+export const APP_MODELS = {} as Record<ProviderId, ModelsType[]>;
 
-export const APP_MODELS = _models;
+export async function fetchModels() {
+  const appModels = JSON.parse(
+    await appMemo.getOrFetch(MODELS_KEY, _fetchProviderModels, 60 * 60 * 6)
+  ) as Record<ProviderId, ModelsType[]>;
+
+  Object.assign(APP_MODELS, appModels);
+}

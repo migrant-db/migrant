@@ -16,6 +16,8 @@ export interface ShellProps {
 export function Shell({ onExit }: ShellProps) {
   const {
     outputs,
+    live,
+    status,
     input,
     setInput,
     run,
@@ -52,11 +54,8 @@ export function Shell({ onExit }: ShellProps) {
   });
 
 
-  const availableWidth = Math.max(20, dimensions.width - 4);
-  const isCompact = availableWidth < 190;
-  const sidebarWidth = Math.min(34, Math.floor(dimensions.width * 0.3));
+  const mainWidth = Math.max(20, dimensions.width - 4);
   const isHero = viewMode === "hero";
-  const mainWidth = availableWidth - (isHero || isCompact ? 0 : sidebarWidth);
 
   if (auth.authStatus === "checking") {
     return <AuthCheckingView />;
@@ -67,6 +66,7 @@ export function Shell({ onExit }: ShellProps) {
       <LoginScreen
         onLogin={auth.triggerLogin}
         onExit={onExit}
+        onCancel={auth.cancelLogin}
         isLoggingIn={auth.isLoggingIn}
         {...(auth.loginError !== null ? { loginError: auth.loginError } : {})}
         width={dimensions.width}
@@ -87,11 +87,6 @@ export function Shell({ onExit }: ShellProps) {
         paddingBottom: 2,
       }}
     >
-      {copiedChars !== null && (
-        <box style={{ position: "absolute", top: 0, right: 2, backgroundColor: theme.borderPrimary, paddingLeft: 1, paddingRight: 1 }}>
-          <text style={{ fg: theme.brandLight }}>{`Copied ${copiedChars} chars`}</text>
-        </box>
-      )}
       {isHero ? (
         <HeroView
           activeModel={activeModel}
@@ -114,8 +109,9 @@ export function Shell({ onExit }: ShellProps) {
       ) : (
         <MainChatView
           mainWidth={mainWidth}
-          sidebarWidth={sidebarWidth}
           outputs={outputs}
+          live={live}
+          status={status}
           runKind={run.kind}
           runLabel={run.kind !== "idle" ? run.label : undefined}
           spinnerVisible={spinnerVisible}
@@ -132,8 +128,26 @@ export function Shell({ onExit }: ShellProps) {
           onSubmitInput={handleSubmit}
           user={user}
           formInputProps={formInputProps}
-          isCompact={isCompact}
         />
+      )}
+      {copiedChars !== null && (
+        <box
+          style={{
+            position: "absolute",
+            bottom: 10,
+            left: Math.floor(dimensions.width * 0.8),
+            zIndex: 100,
+            border: true,
+            borderStyle: "rounded",
+            borderColor: theme.brandLight,
+            paddingLeft: 3,
+            paddingRight: 3,
+          }}
+        >
+          <text style={{ fg: theme.brandLight }}>
+            <strong>{`✓ Copied ${copiedChars} chars to clipboard`}</strong>
+          </text>
+        </box>
       )}
     </box>
   );

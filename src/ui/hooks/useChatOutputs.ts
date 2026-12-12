@@ -5,64 +5,31 @@ import { emitEvent } from "../../utils/emitter.ts";
 import type { OutputItem } from "../components/output.tsx";
 
 export interface UseChatOutputsReturn {
+  /** Finished items. Append only. */
   outputs: OutputItem[];
+  /** The answer being streamed right now. */
+  live: string | null;
+  status: string | null;
   appendOutput: (item: OutputItem) => void;
-  startAssistantStream: () => void;
-  updateAssistantStream: (data: { text: string; reasoning: string }) => void;
-  replaceLastWithItem: (item: OutputItem) => void;
+  setLive: (text: string | null) => void;
+  setStatus: (status: string | null) => void;
   clearOutputs: () => void;
-  setOutputs: React.Dispatch<React.SetStateAction<OutputItem[]>>;
   loadSessionMessages: (sessionId: string) => Promise<number>;
 }
 
 export function useChatOutputs(onSessionMessagesLoaded?: (count: number) => void): UseChatOutputsReturn {
   const [outputs, setOutputs] = useState<OutputItem[]>([]);
+  const [live, setLive] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
 
   const appendOutput = (item: OutputItem) => {
     setOutputs((prev) => [...prev, item]);
   };
 
-  const startAssistantStream = () => {
-    setOutputs((prev) => [
-      ...prev,
-      {
-        type: "assistant",
-        isStreaming: true,
-      },
-    ]);
-  };
-
-  const updateAssistantStream = (data: { text: string; reasoning: string }) => {
-    setOutputs((prev) => {
-      if (prev.length === 0) return prev;
-      const last = prev[prev.length - 1]!;
-      if (last.type === "assistant" && last.isStreaming) {
-        return [
-          ...prev.slice(0, -1),
-          {
-            ...last,
-            streamText: data.text,
-            reasoningStream: data.reasoning,
-          },
-        ];
-      }
-      return prev;
-    });
-  };
-
-  const replaceLastWithItem = (item: OutputItem) => {
-    setOutputs((prev) => {
-      if (prev.length === 0) return [item];
-      const last = prev[prev.length - 1]!;
-      if (last.type === "assistant") {
-        return [...prev.slice(0, -1), item];
-      }
-      return [...prev, item];
-    });
-  };
-
   const clearOutputs = () => {
     setOutputs([]);
+    setLive(null);
+    setStatus(null);
   };
 
   const loadSessionMessages = async (sessionId: string): Promise<number> => {
@@ -71,7 +38,11 @@ export function useChatOutputs(onSessionMessagesLoaded?: (count: number) => void
       if (msg.role === "user") {
         return { type: "user", content: msg };
       }
-      return { type: "assistant", content: msg };
+      return {
+        type: "assistant",
+        text: msg.content,
+        ...(msg.thought_time ? { thoughtTime: msg.thought_time } : {}),
+      };
     });
     setOutputs(mappedOutputs);
     onSessionMessagesLoaded?.(mappedOutputs.length);
@@ -93,12 +64,12 @@ export function useChatOutputs(onSessionMessagesLoaded?: (count: number) => void
 
   return {
     outputs,
+    live,
+    status,
     appendOutput,
-    startAssistantStream,
-    updateAssistantStream,
-    replaceLastWithItem,
+    setLive,
+    setStatus,
     clearOutputs,
-    setOutputs,
     loadSessionMessages,
   };
 }

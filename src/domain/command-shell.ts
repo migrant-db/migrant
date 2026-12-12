@@ -24,9 +24,10 @@ export interface CommandDefinition {
   export interface CommandContext {
     ask(label: string, options?: AskOptions): Promise<string>;
     log(text: string): void;
-    startAssistantStream?(): void;
-    updateAssistantStream?(data: { text: string; reasoning: string }): void;
-    replaceLastWithItem?(item: OutputItem): void;
+    /** The answer being streamed right now; null when there is none. */
+    setLive?(text: string | null): void;
+    /** What the agent is doing right now; null shows the default loading word. */
+    setStatus?(status: string | null): void;
     output?(item: OutputItem): void;
     success(text: string): void;
     error(text: string): void;

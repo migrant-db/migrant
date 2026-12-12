@@ -7,8 +7,6 @@ export interface UseHotkeysOptions {
     onClear?: () => void;
     onTogglePalette?: () => void;
     onToggleDatabases?: () => void;
-    onScrollUp?: () => void;
-    onScrollDown?: () => void;
     isStreaming?: boolean;
     onCancelStream?: () => void;
 }
@@ -59,16 +57,6 @@ export function useHotkeys(options: UseHotkeysOptions): void {
 
         if (key.ctrl && key.name === "d") {
             options.onToggleDatabases?.();
-            return;
-        }
-
-        if (key.name === "up") {
-            options.onScrollUp?.();
-            return;
-        }
-
-        if (key.name === "down") {
-            options.onScrollDown?.();
             return;
         }
     });

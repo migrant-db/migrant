@@ -9,7 +9,6 @@ import { useChatOutputs } from "./useChatOutputs.ts";
 import { useCommandExecutor, type RunState } from "./useCommandExecutor.ts";
 import { useHotkeys } from "./useHotkeys.ts";
 import { usePopupState } from "./usePopupState.ts";
-import { useScrollState } from "./useScrollState.ts";
 import { useStdoutDimensions } from "./useStdoutDimensions.ts";
 import { useWorkspaceStatus } from "./useWorkspaceStatus.ts";
 
@@ -17,6 +16,8 @@ export type ViewMode = "hero" | "chat";
 
 export interface UseShellReturn {
   outputs: OutputItem[];
+  live: string | null;
+  status: string | null;
   input: string;
   setInput: (value: string) => void;
   run: RunState;
@@ -35,13 +36,9 @@ export interface UseShellReturn {
   handleSubmit: (rawValue: string) => void;
   auth: UseAuthReturn;
 
-  // View Mode & Scroll controls
+  // View Mode
   viewMode: ViewMode;
   setViewMode: React.Dispatch<React.SetStateAction<ViewMode>>;
-  selectedIndex: number;
-  scrollUp: () => void;
-  scrollDown: () => void;
-  atBottom: boolean;
 }
 
 export function useShell(onExit: () => void): UseShellReturn {
@@ -75,11 +72,10 @@ export function useShell(onExit: () => void): UseShellReturn {
   const commandExecutor = useCommandExecutor({
     onExit,
     appendOutput: chatOutputs.appendOutput,
-    replaceLastWithItem: chatOutputs.replaceLastWithItem,
     clearOutputs: chatOutputs.clearOutputs,
     openPopup: popupState.openPopup,
-    startAssistantStream: chatOutputs.startAssistantStream,
-    updateAssistantStream: chatOutputs.updateAssistantStream,
+    setLive: chatOutputs.setLive,
+    setStatus: chatOutputs.setStatus,
     refreshStatus: workspaceStatus.refreshStatus,
     onCommandSubmitted: (commandName?: string) => {
       const stayInHeroCommands = ["connect", "disconnect", "rename-db", "rename", "new", "login", "logout", "models"];
@@ -91,14 +87,10 @@ export function useShell(onExit: () => void): UseShellReturn {
     },
   });
 
-  const scrollState = useScrollState(chatOutputs.outputs.length);
-
   useHotkeys({
     onExit,
     onClear: () => { },
     isStreaming: commandExecutor.run.kind === "running",
-    onScrollUp: scrollState.scrollUp,
-    onScrollDown: scrollState.scrollDown,
   });
 
   const openPopup = (type: ParameterCommandType) => {
@@ -118,6 +110,8 @@ export function useShell(onExit: () => void): UseShellReturn {
 
   return {
     outputs: chatOutputs.outputs,
+    live: chatOutputs.live,
+    status: chatOutputs.status,
     input: commandExecutor.input,
     setInput: commandExecutor.setInput,
     run: commandExecutor.run,
@@ -137,9 +131,5 @@ export function useShell(onExit: () => void): UseShellReturn {
     auth,
     viewMode,
     setViewMode,
-    selectedIndex: scrollState.selectedIndex,
-    scrollUp: scrollState.scrollUp,
-    scrollDown: scrollState.scrollDown,
-    atBottom: scrollState.atBottom,
   };
 }

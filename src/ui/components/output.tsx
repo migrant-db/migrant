@@ -1,24 +1,20 @@
 /** @jsxImportSource @opentui/react */
+import { memo } from "react";
 import type { IChatMessageModel } from "../../infrastructure/index.ts";
 import { theme } from "../theme.ts";
 import { AssistantMessageCard } from "./chat/assistant_message_card.tsx";
 import { UserMessageCard } from "./chat/user_message_card.tsx";
 
 export type OutputItem =
-  | {
-      type: "assistant";
-      content?: IChatMessageModel;
-      isStreaming?: boolean;
-      streamText?: string;
-      reasoningStream?: string;    
-    }
+  | { type: "assistant"; text: string; thoughtTime?: string }
   | { type: "user"; content: IChatMessageModel }
   | { type: "text"; text: string }
   | { type: "success"; text: string }
   | { type: "error"; text: string }
   | { type: "blank" };
 
-export function Output({ item }: { item: OutputItem }) {
+/** Memoized: finished items never change, so streaming does not re-render them. */
+export const Output = memo(function Output({ item }: { item: OutputItem }) {
   switch (item.type) {
     case "user":
       return <UserMessageCard prompt={item.content.content} />;
@@ -26,10 +22,8 @@ export function Output({ item }: { item: OutputItem }) {
     case "assistant":
       return (
         <AssistantMessageCard
-          response={item.isStreaming ? (item.streamText ?? '') : (item?.content?.content ?? '')}
-          isStreaming={item.isStreaming ?? false}
-          thoughtTime={item?.content?.thought_time ?? ''}
-          reasoningStream={item.reasoningStream ?? ''}
+          response={item.text}
+          {...(item.thoughtTime ? { thoughtTime: item.thoughtTime } : {})}
         />
       );
 
@@ -57,4 +51,4 @@ export function Output({ item }: { item: OutputItem }) {
     case "blank":
       return <text> </text>;
   }
-}
+});

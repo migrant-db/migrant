@@ -16,7 +16,6 @@ export function getSchemasQuery(): string {
         'auth',
         'storage',
         'realtime',
-        'audit',
         'vault',
         'graphql',
         'pgbouncer'

@@ -174,7 +174,7 @@ export function ModelsPopup({ onSubmit, onClose }: ModelsPopupProps) {
                     </text>
                   </box>
                   <text style={{ fg: isSelected ? theme.textPrimary : theme.textDim }}>
-                    {`${Math.round(item.model.limit?.context || 0 / 1000)}k ctx`}
+                    {`${formatContext(item.model.limit?.context ?? 0)} ctx`}
                   </text>
                 </box>
               );
@@ -190,4 +190,11 @@ export function ModelsPopup({ onSubmit, onClose }: ModelsPopupProps) {
       </box>
     </box>
   );
+}
+
+function formatContext(tokens: number): string {
+  if (tokens >= 1_000_000) {
+    return `${parseFloat((tokens / 1_000_000).toFixed(2))}M`;
+  }
+  return `${Math.round(tokens / 1000)}k`;
 }

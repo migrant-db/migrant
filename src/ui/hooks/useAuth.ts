@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { appContext } from "../../domain/index.ts";
+import { LOGIN_CANCELLED_MESSAGE } from "../../services/auth/auth.service.ts";
 
 export type AuthStatus = "checking" | "authenticated" | "unauthenticated";
 
@@ -10,6 +11,7 @@ export interface UseAuthReturn {
   userEmail: string | undefined;
   checkAuth: () => Promise<boolean>;
   triggerLogin: () => Promise<void>;
+  cancelLogin: () => void;
 }
 
 export function useAuth(): UseAuthReturn {
@@ -45,11 +47,19 @@ export function useAuth(): UseAuthReturn {
         setLoginError("Login failed. Please try again.");
       }
     } catch (err: any) {
-      setLoginError(err?.message ?? "Authentication failed");
+      if (err?.message === LOGIN_CANCELLED_MESSAGE) {
+        setLoginError(null);
+      } else {
+        setLoginError(err?.message ?? "Authentication failed");
+      }
       setAuthStatus("unauthenticated");
     } finally {
       setIsLoggingIn(false);
     }
+  };
+
+  const cancelLogin = () => {
+    appContext.services.authService.cancelLogin();
   };
 
   useEffect(() => {
@@ -63,5 +73,6 @@ export function useAuth(): UseAuthReturn {
     userEmail,
     checkAuth,
     triggerLogin,
+    cancelLogin,
   };
 }

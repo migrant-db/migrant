@@ -7,6 +7,7 @@ import { HeroLogo } from "../hero/hero_logo.tsx";
 export interface LoginScreenProps {
   onLogin: () => void;
   onExit: () => void;
+  onCancel: () => void;
   isLoggingIn: boolean;
   loginError?: string | null;
   width?: number;
@@ -15,6 +16,7 @@ export interface LoginScreenProps {
 export function LoginScreen({
   onLogin,
   onExit,
+  onCancel,
   isLoggingIn,
   loginError,
   width = 80,
@@ -22,7 +24,15 @@ export function LoginScreen({
    const dimensions = useStdoutDimensions();
   
   useKeyboard((key) => {
-    if (isLoggingIn) return;
+    if (key.ctrl && key.name === "c") {
+      onExit();
+      return;
+    }
+
+    if (isLoggingIn) {
+      if (key.name === "escape") onCancel();
+      return;
+    }
 
     if (key.name === "enter" || key.name =="return") {
       onLogin();
@@ -90,7 +100,11 @@ export function LoginScreen({
       <box style={{ marginTop: 1, flexDirection: "row" }}>
         <text style={{ fg: theme.textDim }}>Press </text>
         <text style={{ fg: theme.textSecondary }}>Esc</text>
-        <text style={{ fg: theme.textDim }}> or </text>
+        {isLoggingIn ? (
+          <text style={{ fg: theme.textDim }}> to cancel login, or </text>
+        ) : (
+          <text style={{ fg: theme.textDim }}> or </text>
+        )}
         <text style={{ fg: theme.textSecondary }}>Ctrl+C</text>
         <text style={{ fg: theme.textDim }}> to exit.</text>
       </box>

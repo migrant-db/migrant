@@ -7,7 +7,14 @@ import { credentialStore, pool, resetDb, supabase, tblDatabases, tblUserSession 
 import { tblProvider } from "../../infrastructure/db/sqlite/tbl_provider.ts";
 import { BASE_URL, emitEvent } from "../../utils/index.ts";
 
+export const LOGIN_CANCELLED_MESSAGE = "Login cancelled.";
+
 export class AuthService {
+  private cancelActiveLogin: (() => void) | undefined;
+
+  cancelLogin() {
+    this.cancelActiveLogin?.();
+  }
 
   async authenticateUser() {
     try {
@@ -22,7 +29,9 @@ export class AuthService {
 
       await callbackPromise;
     } catch (err: any) {
-      console.error("Login failed:", err);
+      if (err?.message !== LOGIN_CANCELLED_MESSAGE) {
+        console.error("Login failed:", err);
+      }
       throw err;
     }
   }
@@ -143,6 +152,14 @@ export class AuthService {
         });
       });
   
+      this.cancelActiveLogin = () => {
+        clearTimeout(timeoutId);
+        server.close();
+        server.closeAllConnections?.();
+        this.cancelActiveLogin = undefined;
+        reject(new Error(LOGIN_CANCELLED_MESSAGE));
+      };
+
       server.listen(port, "127.0.0.1", () => {
         timeoutId = setTimeout(() => {
           server.close();

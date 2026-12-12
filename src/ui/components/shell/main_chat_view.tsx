@@ -2,17 +2,18 @@
 import type { AskOptions } from "../../../domain/index.ts";
 import type { IChatSessionsModel } from "../../../infrastructure/index.ts";
 import { theme } from "../../theme.ts";
+import { AssistantMessageCard } from "../chat/assistant_message_card.tsx";
 import { Output, type OutputItem } from "../output.tsx";
 import type { ParameterCommandType } from "../popups/index.ts";
 import { CommandParameterPopup } from "../popups/index.ts";
 import { Prompt } from "../prompt.tsx";
-import { Sidebar } from "../sidebar/sidebar.tsx";
 import { Spinner } from "../spinner.tsx";
 
 export interface MainChatViewProps {
   mainWidth: number;
-  sidebarWidth: number;
   outputs: OutputItem[];
+  live: string | null;
+  status: string | null;
   runKind: "idle" | "running" | "form";
   runLabel?: string | undefined;
   spinnerVisible: boolean;
@@ -29,13 +30,13 @@ export interface MainChatViewProps {
   onSubmitInput: (value: string) => void;
   user?: string | undefined;
   formInputProps?: AskOptions;
-  isCompact?: boolean;
 }
 
 export function MainChatView({
   mainWidth,
-  sidebarWidth,
   outputs,
+  live,
+  status,
   runKind,
   runLabel,
   spinnerVisible,
@@ -52,7 +53,6 @@ export function MainChatView({
   onSubmitInput,
   user,
   formInputProps = {},
-  isCompact = false,
 }: MainChatViewProps) {
   return (
     <box
@@ -97,9 +97,15 @@ export function MainChatView({
               </box>
             ))}
 
+            {live ? (
+              <box style={{ width: mainWidth, flexShrink: 0 }}>
+                <AssistantMessageCard response={live} />
+              </box>
+            ) : null}
+
             {runKind === "running" && spinnerVisible && (
               <box style={{ width: mainWidth, marginTop: 1, flexShrink: 0 }}>
-                <Spinner label={runLabel ?? "Working"} />
+                <Spinner label={status ?? runLabel} />
               </box>
             )}
           </scrollbox>
@@ -132,7 +138,7 @@ export function MainChatView({
                 : {})}
             />
           ) : null}
-          {isCompact && runKind === "idle" && activePopup == null && (
+          {runKind === "idle" && activePopup == null && (
             <box style={{ flexDirection: "row", justifyContent: "space-between", paddingLeft: 1, paddingRight: 1, borderColor: theme.borderPrimary }}>
               <text style={{ fg: theme.badgeModel }}>
                 {`[ Active DBs: ${databases?.length || 0} ] | [ Model: ${activeModel || "Unknown"} ] | [ Type /info ]`}
@@ -155,15 +161,6 @@ export function MainChatView({
           </box>
         )}
       </box>
-
-      {!isCompact && (
-        <Sidebar
-          databases={databases}
-          session={session}
-          activeModel={activeModel}
-          width={sidebarWidth}
-        />
-      )}
     </box>
   );
 }

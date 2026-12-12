@@ -27,3 +27,18 @@ export const tools: Record<string, any> = {
     executeQueryTool: executeQueryTool,
     updateSessionStateTool: updateSessionStateTool
 };
+
+export const TOOL_STATUS: Record<string, string> = {
+    getAvailableDatabaseTool: "Checking databases",
+    semanticSearchTool: "Searching schema",
+    reIndexCompleteDatabase: "Re-indexing database",
+    getSchemasTool: "Reading schemas",
+    getTablesTool: "Reading tables",
+    getViewsTool: "Reading views",
+    getTriggersTool: "Reading triggers",
+    getFunctionsTool: "Reading functions",
+    getEnumsTool: "Reading enums",
+    getSequencesTool: "Reading sequences",
+    executeQueryTool: "Running query",
+    updateSessionStateTool: "Taking notes",
+};

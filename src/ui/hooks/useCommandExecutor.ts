@@ -12,9 +12,8 @@ export type RunState =
 export interface UseCommandExecutorProps {
   onExit: () => void;
   appendOutput: (item: OutputItem) => void;
-  startAssistantStream: () => void;
-  updateAssistantStream: (data: { text: string; reasoning: string }) => void;
-  replaceLastWithItem: (item: OutputItem) => void;
+  setLive: (text: string | null) => void;
+  setStatus: (status: string | null) => void;
   clearOutputs: () => void;
   openPopup: (type: ParameterCommandType) => void;
   refreshStatus: () => Promise<void>;
@@ -34,9 +33,8 @@ export interface UseCommandExecutorReturn {
 export function useCommandExecutor({
   onExit,
   appendOutput,
-  startAssistantStream,
-  updateAssistantStream,
-  replaceLastWithItem,
+  setLive,
+  setStatus,
   clearOutputs,
   openPopup,
   refreshStatus,
@@ -63,15 +61,17 @@ export function useCommandExecutor({
         setRun({ kind: "form", label });
       }),
     log: (text) => appendOutput({ type: "text", text }),
-    startAssistantStream,
-    updateAssistantStream,
-    replaceLastWithItem,
+    setLive,
+    setStatus,
     output: appendOutput,
     success: (text) => appendOutput({ type: "success", text }),
     error: (text) => appendOutput({ type: "error", text }),
     clear: clearOutputs,
     exit: onExit,
-    busy: (label) => startRunning(label),
+    busy: (label) => {
+      setStatus(null);
+      startRunning(label);
+    },
     openPopup: (type: ParameterCommandType) => openPopup(type),
   });
 
@@ -106,7 +106,7 @@ export function useCommandExecutor({
           ctx.openPopup?.("models");
           return
         }
-        startRunning("Thinking");
+        startRunning(""); // empty label: the spinner picks a loading word
         await answerQuestion(value, ctx);
         appendOutput({ type: "blank" });
       }
@@ -114,6 +114,8 @@ export function useCommandExecutor({
       appendOutput({ type: "error", text: errorMessage(error) });
       appendOutput({ type: "blank" });
     } finally {
+      setLive(null);
+      setStatus(null);
       setFormOptions(null);
       setRun({ kind: "idle" });
       void refreshStatus();
@@ -141,6 +143,10 @@ export function useCommandExecutor({
     if (lower === "/connect" || lower === "/connect ") {
       setInput("");
       openPopup("connect");
+      return;
+    }
+    if (lower === "/info") {
+      openPopup("info");
       return;
     }
     if (lower === "/sessions" || lower === "/sessions ") {

@@ -142,6 +142,7 @@ export function HeroView({
             onClose={onClosePopup}
             databases={databases}
             sessions={sessions}
+            activeModel={activeModel}
           />
         </box>
       )}

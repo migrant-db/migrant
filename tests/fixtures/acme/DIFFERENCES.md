@@ -32,3 +32,35 @@ Verified by diffing `pg_dump -s` of both databases after `setup.sh`. Anything no
 - D13 on a table with existing NULLs would fail; here every prod and dev row has a phone, so it is safe.
 - D16 is a rename. A naive diff reports a drop and an add, which loses data.
 - D11 and D08 are body-only changes with identical signatures and columns.
+
+## Row level security
+
+### Hard-to-spot differences
+
+Policy names are the same in both databases. Neither side is always the safe one, but here prod happens to be the stricter.
+
+| ID | Object | acme_prod | acme_dev | Effect in dev |
+|---|---|---|---|---|
+| R01 | `invoices_tenant_isolation` | `= nullif(...)` | `= coalesce(nullif(...), tenant_id)` | no tenant set means every invoice is visible |
+| R02 | `subscriptions_active_guard` | restrictive | permissive | active subscriptions of all tenants are visible |
+| R03 | `tenants_public_directory` | `TO app_readonly` | `TO public` | every role can list all tenants |
+| R04 | `customers_support_read` | `FOR SELECT` | all commands | support mode can write any tenant's customers |
+| R05 | `order_items_visibility` | `a AND (b OR support)` | `a AND b OR support` | support mode sees all tenants' items |
+| R06 | `api_keys_owner` | setting `app.user_id` | setting `app.userid` | owners see none of their keys |
+| R07 | `users_self_update` `WITH CHECK` | pins `tenant_id` | does not | a user can move themselves to another tenant |
+| R08 | `shipments_via_order` | `o.id = shipments.order_id` | `o.id = id`, which binds to `o.id` | any tenant with an order sees every shipment |
+| R09 | `billing.invoices` | `FORCE` row level security | not forced | the table owner bypasses policies |
+| R10 | `billing.payments` | row level security enabled | policy exists, RLS disabled | the policy does nothing |
+| R11 | view `analytics.v_tenant_health` | `security_invoker` | runs as owner | the view bypasses RLS |
+
+D07 (RLS disabled on `sales.orders` in dev) also still applies.
+
+### Conflicts present in both
+
+| ID | Object | Problem |
+|---|---|---|
+| C1 | `core.tenants` | `tenants_public_directory` is ORed with `tenants_self`, which defeats isolation for the roles it applies to |
+| C2 | `core.user_roles` | RLS enabled with no policy: non-owners see nothing |
+| C3 | `sales.order_notes` | only a restrictive policy: non-owners see nothing |
+
+Superusers, including `postgres`, bypass all of this. Test with `SET ROLE app_readonly` or `app_rw`.

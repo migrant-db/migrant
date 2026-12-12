@@ -15,6 +15,8 @@ ADMIN_URL=postgresql://user:pw@host:5432/postgres ./setup.sh
 | `02_seed.sql` | Deterministic seed data (same in both) |
 | `10_prod.sql` | Changes that make prod differ from the baseline |
 | `11_dev.sql` | Changes that make dev differ from the baseline |
+| `03_rls.sql` | Row level security shared by both, with deliberate conflicts |
+| `12_rls_prod.sql`, `13_rls_dev.sql` | Subtle row level security differences |
 | `DIFFERENCES.md` | Ground truth for cross-database questions |
 
 ## What's in the schema
