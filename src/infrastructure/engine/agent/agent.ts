@@ -1,5 +1,5 @@
 import type { User } from "@supabase/supabase-js";
-import { streamText } from "ai";
+import { streamText, type ModelMessage } from "ai";
 import type { CommandContext, DatabaseCollection } from "../../../domain/index.ts";
 import { appContext } from "../../../domain/index.ts";
 import { tblSessionState, type ISessionState } from "../../db/sqlite/tbl_session_state.ts";
@@ -36,9 +36,11 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
     let contextTokens = 0;
     const MAX_STEPS = 15;
     let stepCount = 0;
+    let retried = false;
 
     let cumulativeText = "";
     let stepText = "";
+    const turnMessages: ModelMessage[] = [];
     const toolLines = new Map<string, string>();
     
     let waitedMs = 0;
@@ -121,8 +123,18 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
             totalInputTokens += usage?.inputTokens ?? 0;
             totalOutputTokens += usage?.outputTokens ?? 0;
             contextTokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
+            
+            if (finishReason !== "tool-calls" && !stepText.trim()) {
+                if (!retried && finishReason !== "length" && finishReason !== "content-filter") {
+                    retried = true;
+                    continue;
+                }
+                ctx.error(`The model gave no answer (reason: ${finishReason}). Ask again or switch with /models.`);
+                break;
+            }
 
             messages.push(...responseMessages);
+            turnMessages.push(...responseMessages);
 
             if (finishReason === "tool-calls") {
                 const toolCalls = await streamResult.toolCalls;
@@ -170,6 +182,7 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
                 text,
                 modelId: appContext.selectedModel.modelId!,
                 provider: appContext.selectedModel.providerId ?? "unknown",
+                messages: turnMessages,
             },
             totalInputTokens,
             totalOutputTokens,
@@ -180,15 +193,13 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
     }
 }
 
-
 function buildSystemPromptWithContext(
     basePrompt: string,
     user: User | null,
     databases: Partial<DatabaseCollection>[],
     sessionState?: ISessionState
 ): string {
-    const userEmail = user?.email || "Not logged in";
-    const userName = user?.email ? user.email.split("@")[0] : "Developer";
+    const userName = user?.email ? user.email.split("@")[0] : "Anonymous User";
     const dbList = databases.length > 0 ? JSON.stringify(databases.map((d) => {
         return {
             id: d.id,
@@ -201,7 +212,7 @@ ${JSON.stringify(sessionState, null, 2)}` : "";
 
     return `${basePrompt.trim()}
 ### Active Environment Context:
-- Talking to User: ${userName} (${userEmail})
+- Talking to User: ${userName}
 - Connected Databases (${databases.length}): ${dbList}${stateContext}
 `;
 }

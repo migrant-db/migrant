@@ -1,6 +1,6 @@
 import type { Pool, QueryArrayConfig, QueryConfig } from "pg";
 
-export const MAX_RESULT_ROWS = 100;
+export const MAX_RESULT_ROWS = 20;
 const STATEMENT_TIMEOUT_MS = 15_000;
 
 export interface ReadOnlyResult {

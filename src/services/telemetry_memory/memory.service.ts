@@ -1,3 +1,4 @@
+import type { ModelMessage } from "ai";
 import { randomUUID } from "node:crypto";
 import { appContext } from "../../domain/index.ts";
 import type { IChatMessageModel, IChatSessionsModel } from "../../infrastructure/index.ts";
@@ -8,6 +9,7 @@ export interface TurnResult {
     text: string;
     modelId: string;
     provider: string;
+    messages: ModelMessage[];
 }
 
 export class MemoryService {
@@ -42,6 +44,7 @@ export class MemoryService {
                 user_id: user.id,
                 role: 'assistant',
                 content: response.text,
+                response_messages: JSON.stringify(response.messages),
                 provider: response.provider,
                 model_name: response.modelId,
                 target_agent: targetAgent ?? response.modelId,

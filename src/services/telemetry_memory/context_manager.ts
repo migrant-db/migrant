@@ -28,25 +28,49 @@ export class ContextManager {
         return Math.ceil((text ?? "").length / 4);
     }
 
-    private pruneHistoricalContent(content: string): string {
-        if (content.length > 500 && content.includes("### Database:")) {
-            return content.replace(/### Database:[\s\S]*?(?=\n###|\n\n[A-Z]|$)/g, (match) => {
-                const dbHeader = match.split("\n")[0];
-                return `${dbHeader}\n*[Schema Introspection Details Pruned from History]*`;
-            });
+    /** One saved message as the model should see it again: with its tool calls. */
+    private replay(msg: IChatMessageModel, isLatest: boolean, modelId: string): ModelMessage[] {
+        if (msg.role !== "assistant" || !msg.response_messages) {
+            return [{ role: msg.role as "user" | "assistant", content: msg.content }];
         }
-        return content;
+
+        // Big results are only kept for the last turn; older ones must be read again.
+        const maxResultChars = isLatest ? 8000 : 1000;
+        const sameModel = msg.model_name === modelId;
+
+        const turn = (JSON.parse(msg.response_messages) as ModelMessage[]).map((message) => {
+            if (!Array.isArray(message.content)) return message;
+
+            let parts: any[] = message.content;
+            // Reasoning and provider metadata only make sense to the model that wrote them.
+            if (!sameModel) {
+                parts = parts
+                    .filter((part) => part.type !== "reasoning")
+                    .map(({ providerOptions, ...part }) => part);
+            }
+            parts = parts.map((part) =>
+                part.type === "tool-result" && JSON.stringify(part.output).length > maxResultChars
+                    ? { ...part, output: { type: "text", value: "Result no longer kept. Call the tool again before stating anything from it." } }
+                    : part
+            );
+            return { ...message, content: parts } as ModelMessage;
+        }).filter((message) => !Array.isArray(message.content) || message.content.length > 0);
+
+        if (turn.length === 0) return [{ role: "assistant", content: msg.content }];
+        // A turn cut off at the step limit ends on a tool result; close it.
+        if (turn.at(-1)!.role === "tool") turn.push({ role: "assistant", content: "(stopped before answering)" });
+        return turn;
     }
 
     private normalizeRoles(messages: ModelMessage[]): ModelMessage[] {
         const result: ModelMessage[] = [];
         for (const msg of messages) {
             const last = result[result.length - 1];
-            if (last && last.role === msg.role && typeof last.content === "string" && typeof msg.content === "string") {
-                last.content = `${last.content}\n\n${msg.content}`;
-            } else {
-                result.push({ ...msg });
+            // Two questions in a row: the first got no answer. Keep them apart.
+            if (last?.role === "user" && msg.role === "user") {
+                result.push({ role: "assistant", content: "(no answer was given)" });
             }
+            result.push({ ...msg });
         }
         while (result.length > 0 && result[0]!.role !== "user") {
             result.shift();
@@ -78,20 +102,14 @@ export class ContextManager {
             
             for (let i = validMessages.length - 1; i >= 0; i--) {
                 const msg = validMessages[i]!;
-                const isLatestMessage = i === validMessages.length - 1;
-                const content = (msg.role === "assistant" && !isLatestMessage)
-                    ? this.pruneHistoricalContent(msg.content)
-                    : msg.content;
-                const messageTokens = this.estimateTokens(content);
-                if (accumulatedTokens + messageTokens > maxHistoryTokenBudget && selectedMessages.length > 0) {
+                const turn = this.replay(msg, i === validMessages.length - 1, modelId!);
+                const turnTokens = this.estimateTokens(JSON.stringify(turn));
+                if (accumulatedTokens + turnTokens > maxHistoryTokenBudget && selectedMessages.length > 0) {
                     this.lastTrimmedCount = i + 1;
                     break;
                 }
-                accumulatedTokens += messageTokens;
-                selectedMessages.unshift({
-                    role: msg.role as "user" | "assistant",
-                    content: content,
-                });
+                accumulatedTokens += turnTokens;
+                selectedMessages.unshift(...turn);
             }
             
             selectedMessages.push({ role: 'user', content: userPrompt });

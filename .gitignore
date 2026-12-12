@@ -8,3 +8,4 @@ migrant.db*
 context.md
 backend/*
 NEXT_STEPS.md
+tests/eval/*

@@ -38,6 +38,9 @@ export function QueryConfirm({ request, onAnswer }: { request: QueryRequest; onA
           Connected as a superuser: functions in a query can act outside the database. A read-only role is safer.
         </text>
       )}
+      <text style={{ fg: theme.warning }}>
+        <strong>⚠ Results are not saved. They are gone once you leave this session.</strong>
+      </text>
       <text style={{ fg: theme.textDim }}>Rows are shown to you only. The model gets column names and the row count.</text>
       <text style={{ fg: theme.textSecondary }}>[y] run · [n] or [Esc] cancel</text>
     </box>
@@ -75,7 +78,7 @@ export function QueryResult({ database, columns, rows, moreRows }: QueryResultPr
       <text style={{ fg: theme.textSecondary }}>{`Result from ${database}`}</text>
       {rows.length > 0 && <text style={{ fg: theme.textPrimary }} content={body} />}
       <text style={{ fg: theme.textDim }}>
-        {`${total}${shown < rows.length ? `, showing ${shown}` : ""} · not sent to the model, not saved`}
+        {`${total}${shown < rows.length ? `, showing ${shown}` : ""} · not saved, copy anything you need · not sent to the model`}
       </text>
     </box>
   );
