@@ -13,8 +13,6 @@ export async function runAgent(query: string, ctx: CommandContext): Promise<void
         id: db.id,
         name: db.name,
         type: db.type,
-        schemaFingerPrint: db.schemaFingerprint,
-        indexStatus: db.indexStatus,
     }));
 
     const userMessage = await appContext.services.memoryService.ensureActiveSession(query);

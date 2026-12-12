@@ -47,6 +47,7 @@ export async function getTables(schema: string, dbId: string): Promise<Record<st
         checkConstraints: [],
         uniqueConstraints: [],
         primaryKey: null,
+        rowSecurity: { enabled: row.rls_enabled, forced: row.rls_forced },
       }
     }
     tables[key].columns.push({
@@ -126,7 +127,9 @@ export function getColumnsQuery(): string {
       pg_catalog.format_type(a.atttypid, a.atttypmod) AS data_type,
       CASE WHEN a.attnotnull OR ty.typnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
       CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(d.adbin, d.adrelid) END AS column_default,
-      a.attnum AS ordinal_position
+      a.attnum AS ordinal_position,
+      c.relrowsecurity AS rls_enabled,
+      c.relforcerowsecurity AS rls_forced
     FROM pg_catalog.pg_attribute a
     JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -141,44 +144,33 @@ export function getColumnsQuery(): string {
 }
 
 export function getFksQuery(): string {
+  const action = (column: string) => `
+    CASE ${column}
+      WHEN 'a' THEN 'NO ACTION' WHEN 'r' THEN 'RESTRICT' WHEN 'c' THEN 'CASCADE'
+      WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT'
+    END`;
+  const columnsOf = (table: string, key: string) => `
+    (SELECT json_agg(a.attname ORDER BY k.n)
+     FROM unnest(${key}) WITH ORDINALITY AS k(attnum, n)
+     JOIN pg_catalog.pg_attribute a ON a.attrelid = ${table} AND a.attnum = k.attnum)`;
   return `
     SELECT
-      kcu.constraint_name AS foreign_key_name,
-      kcu.table_name,
-
-      json_agg(
-        kcu.column_name
-        ORDER BY kcu.ordinal_position
-      ) AS columns,
-
-      ccu.table_name AS references_table,
-
-      json_agg(
-        ccu.column_name
-        ORDER BY kcu.ordinal_position
-      ) AS references_columns,
-
-      rc.delete_rule,
-      rc.update_rule
-
-    FROM information_schema.key_column_usage kcu
-
-    JOIN information_schema.referential_constraints rc
-      ON kcu.constraint_name = rc.constraint_name
-      AND kcu.constraint_schema = rc.constraint_schema
-
-    JOIN information_schema.constraint_column_usage ccu
-      ON rc.unique_constraint_name = ccu.constraint_name
-      AND rc.unique_constraint_schema = ccu.constraint_schema
-
-    WHERE kcu.table_schema = $1
-
-    GROUP BY
-      kcu.constraint_name,
-      kcu.table_name,
-      ccu.table_name,
-      rc.delete_rule,
-      rc.update_rule
+      c.conname AS foreign_key_name,
+      cls.relname AS table_name,
+      ${columnsOf("c.conrelid", "c.conkey")} AS columns,
+      CASE WHEN rn.nspname = n.nspname THEN ref.relname ELSE rn.nspname || '.' || ref.relname END AS references_table,
+      ${columnsOf("c.confrelid", "c.confkey")} AS references_columns,
+      ${action("c.confdeltype")} AS delete_rule,
+      ${action("c.confupdtype")} AS update_rule
+    FROM pg_catalog.pg_constraint c
+    JOIN pg_catalog.pg_class cls ON cls.oid = c.conrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = cls.relnamespace
+    JOIN pg_catalog.pg_class ref ON ref.oid = c.confrelid
+    JOIN pg_catalog.pg_namespace rn ON rn.oid = ref.relnamespace
+    WHERE c.contype = 'f'
+      AND c.conparentid = 0 -- skip the copies Postgres makes on partitions
+      AND n.nspname = $1
+    ORDER BY cls.relname, c.conname
   `;
 }
 

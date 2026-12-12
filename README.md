@@ -27,9 +27,9 @@ brew install migrant-db/tap/migrant
 
 ---
 
-## 100% Local & Secure
+## What Leaves Your Machine
 
-Your database credentials and schema data never leave your machine. Migrant connects directly from your local terminal and stores all context locally. No cloud sync, no middleman servers.
+Migrant connects to your database directly from your terminal, and credentials stay in your OS keychain. The model provider you choose receives your messages and the schema details needed to answer them (names, definitions, policies, function bodies). Query results are shown to you and are not sent to the model; it gets only the column names and row count.
 
 ---
 
@@ -51,11 +51,11 @@ Existing database tools only allow you to write static queries. They don't provi
 
 Migrant focuses on deep database introspection and natural language retrieval directly in your terminal:
 
-* **100% Local Architecture:** Your data never touches a cloud server. Database connections happen securely from your own machine, and all vector embeddings are stored entirely locally.
+* **Direct Connections:** Your database is reached from your own machine, with no middleman server. Queries run read-only and only after you approve them.
 * **Interactive Terminal Interface:** Built with Bun + OpenTUI for a blazingly fast, responsive CLI experience.
 * **Authentication & Keyring Integration:** Secure web login flow via Supabase, with sessions stored locally in SQLite and database credentials saved directly in OS credential keychains.
 * **PostgreSQL Schema Scanner:** Deep extraction of database schemas, tables, columns, data types, primary keys, foreign key relationships, and constraints.
-* **Knowledge Indexing & RAG:** Structuring schema data into searchable knowledge representations and vector embeddings.
+* **Live Schema Lookup:** The assistant reads the current schema from PostgreSQL when it needs it, so there is nothing to index or keep in sync.
 * **Natural Language Query Engine:** Ask natural language questions in the CLI about connected database structures and relationships, powered by multi-provider LLM integrations (OpenAI, Anthropic, DeepSeek, Groq, OpenRouter).
 * **Multi-Database Workspaces:** Support for connecting, persisting, and switching between multiple databases (e.g., `production`, `staging`) inside a single local workspace.
 
@@ -66,7 +66,7 @@ Migrant focuses on deep database introspection and natural language retrieval di
 Migrant is evolving to become a complete AI DBA in your terminal:
 
 * **Query Routing & Optimization:** Smart classification of user queries to route between direct schema lookups, live database queries, and AI-driven analysis of slow queries.
-* **Schema Freshness & Drift Detection:** Automatically detecting schema changes in connected databases and re-indexing knowledge without requiring manual rescans.
+* **Schema Freshness & Drift Detection:** Recording how a schema changes over time and reporting what drifted.
 * **Multi-Database Intelligence:** Answering comparative queries across environments (e.g., *"Compare the users table schema between production and staging"*).
 * **Impact Analysis:** Pre-evaluating schema migrations to show exactly what relationships break before applying a change.
 * **Security & Policy Audit:** Introspecting PostgreSQL Row Level Security (RLS) policies and permissions to explain who can access what data.

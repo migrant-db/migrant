@@ -61,6 +61,7 @@
     uniqueConstraints: UniqueConstraint[];
     checkConstraints: CheckConstraint[];
     indexes: Index[];
+    rowSecurity: { enabled: boolean; forced: boolean };
   }
   
   // ==============================
@@ -95,6 +96,8 @@
     events: string[];
     timing: string;
     functionName: string;
+    enabled: boolean;
+    definition: string;
   }
   
   export interface Rls {
@@ -105,6 +108,7 @@
     cmd: string;
     qual: string | null;
     with_check: string | null;
+    permissive: "PERMISSIVE" | "RESTRICTIVE";
   }
   
   // ==============================

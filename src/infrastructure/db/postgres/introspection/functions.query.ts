@@ -49,6 +49,11 @@ export function getFunctionsQuery(): string {
       ON l.oid = p.prolang
 
     WHERE n.nspname = $1
+      AND p.prokind <> 'a' -- pg_get_functiondef rejects aggregates
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend dep
+        WHERE dep.classid = 'pg_proc'::regclass AND dep.objid = p.oid AND dep.deptype = 'e'
+      )
 
     ORDER BY p.proname
   `;

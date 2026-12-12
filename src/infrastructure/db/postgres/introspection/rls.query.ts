@@ -11,13 +11,14 @@ export async function getRls(schema: string, dbId: string): Promise<Rls[]> {
     cmd: row.cmd,
     roles: row.roles,
     qual: row.qual,
-    with_check: row.with_check
+    with_check: row.with_check,
+    permissive: row.permissive
   }));
 }
 
 export function getRlsQuery(): string {
   return `
-    SELECT schemaname, tablename, policyname, roles, cmd, qual, with_check 
+    SELECT schemaname, tablename, policyname, roles, cmd, qual, with_check, permissive
     FROM pg_catalog.pg_policies 
     WHERE schemaname = $1;
   `;

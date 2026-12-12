@@ -14,22 +14,14 @@ export class DatabaseConnectionService {
 
         const connectionStringKey = `database-${dbId}`;
         const existingDb = appContext.workspace.databases.find((db) => db.id === dbId);
-        let payLoad: DatabaseCollection = {
+        const payLoad: DatabaseCollection = {
             id: dbId,
             name: existingDb ? existingDb.name : getDbName(dbUrl),
             type: "postgres",
             connectionString: dbUrl,
             connectionStringKey: connectionStringKey,
-            schemaFingerprint: null,
-            lastScannedAt: undefined,
-            indexStatus: "none",
             userId: user.id,
         };
-        if (existingDb) {
-            payLoad.lastScannedAt = existingDb.lastScannedAt;
-            payLoad.schemaFingerprint = existingDb.schemaFingerprint;
-            payLoad.indexStatus = existingDb.indexStatus;
-        }
 
         appContext.workspace.removeDbFromWorkspace(dbId);
         appContext.workspace.addDbToWorkspace(payLoad);
@@ -37,12 +29,5 @@ export class DatabaseConnectionService {
         tblDatabases.setLocalDb(payLoad, user.id);
 
         return dbId;
-    }
-
-    async updateDatabase(
-        dbId: string,
-        patch: Partial<DatabaseCollection>
-    ): Promise<void> {
-        await appContext.workspace.updateDb(dbId, patch);
     }
 }

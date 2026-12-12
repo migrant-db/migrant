@@ -16,16 +16,13 @@ class TblDatabases {
               userId TEXT,
               name TEXT,
               connectionStringKey TEXT,
-              schemaFingerprint TEXT,
               type TEXT,
-              lastScannedAt DATETIME,
-              indexStatus TEXT,
               createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
             );
         `);
 
         this.databasesDbInsertStmt = sqlClient.prepare(
-            'INSERT OR REPLACE INTO tbl_databases (id, userId, name, connectionStringKey, schemaFingerprint, type, lastScannedAt, indexStatus) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT OR REPLACE INTO tbl_databases (id, userId, name, connectionStringKey, type) VALUES (?, ?, ?, ?, ?)'
         );
         this.databasesDbSelectStmt = sqlClient.prepare(
             'SELECT * FROM tbl_databases WHERE userId = ?'
@@ -43,8 +40,6 @@ class TblDatabases {
         if (existingDb) {
             this.deleteLocalWorkspaceDb(db.id);   
         }
-        
-        const lastScannedStr = db.lastScannedAt ? db.lastScannedAt.toISOString() : null;
         await credentialStore.set(
           db.connectionStringKey,
           db.connectionString
@@ -54,10 +49,7 @@ class TblDatabases {
             userId, 
             db.name, 
             db.connectionStringKey,
-            db.schemaFingerprint,
             db.type, 
-            lastScannedStr,
-            db.indexStatus,
         );
     }
 
@@ -76,11 +68,6 @@ class TblDatabases {
                 connectionString: value,
                 connectionStringKey: row.connectionStringKey,
                 type: row.type as DatabaseType,
-                schemaFingerprint: row.schemaFingerprint,
-                lastScannedAt: row.lastScannedAt
-                  ? new Date(row.lastScannedAt)
-                  : undefined,
-                indexStatus: row.indexStatus as 'none' | 'indexing' | 'ready' | 'failed',
               };
             })
         );;
@@ -99,11 +86,6 @@ class TblDatabases {
             connectionString: value,
             connectionStringKey: row.connectionStringKey,
             type: row.type as DatabaseType,
-            schemaFingerprint: row.schemaFingerprint,
-            lastScannedAt: row.lastScannedAt
-                ? new Date(row.lastScannedAt)
-                : undefined,
-            indexStatus: row.indexStatus as 'none' | 'indexing' | 'ready' | 'failed',
         }
     });
 

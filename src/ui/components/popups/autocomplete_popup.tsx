@@ -13,7 +13,7 @@ export const SLASH_COMMANDS: SlashCommandItem[] = [
   {
     name: "connect",
     argsHint: "",
-    description: "Connect & scan PostgreSQL database",
+    description: "Connect a PostgreSQL database",
   },
   {
     name: "sessions",

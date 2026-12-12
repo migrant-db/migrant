@@ -1,7 +1,6 @@
 import { connectCommand, createHelpCommand, disconnectCommand, exitCommand, loginCommand, logoutCommand, modelsCommand, newSessionCommand, renameDbCommand, renameSessionCommand, sessionsCommand } from "../infrastructure/commands/index.ts";
 import { initializeDatabase } from "../infrastructure/db/sqlite/sqlite.client.ts";
 import { tblProvider } from "../infrastructure/db/sqlite/tbl_provider.ts";
-import { DocIndex } from "../infrastructure/engine/core/doc_index.ts";
 import { LlmService } from "../infrastructure/engine/core/llm.ts";
 import { PROVIDERS, setProvider, setProviderToLocal, type ProviderId, type ProviderSDK } from "../infrastructure/index.ts";
 import { credentialStore } from "../infrastructure/security/credential_store.ts";
@@ -10,7 +9,6 @@ import {
     ChatSessionService,
     ContextManager,
     DatabaseConnectionService,
-    EmbeddingService,
     MemoryService,
 } from "../services/index.ts";
 import { emitEvent } from "../utils/emitter.ts";
@@ -23,9 +21,7 @@ interface AppServices {
     chatSessionService: ChatSessionService;
     databaseRegistryService: DatabaseConnectionService;
     databaseService: ChatSessionService;
-    docIndex: DocIndex;
     llm: LlmService;
-    embeddingService: EmbeddingService;
     memoryService: MemoryService;
     contextManager: ContextManager;
 }
@@ -111,21 +107,21 @@ class AppContext {
     }
     
     buildCommandRegistry() {
-      const registry = new CommandRegistry();
+        const registry = new CommandRegistry();
     
-      registry.register(loginCommand);
-      registry.register(connectCommand);
-      registry.register(exitCommand);
-      registry.register(logoutCommand);
-      registry.register(sessionsCommand);
-      registry.register(modelsCommand);
+        registry.register(loginCommand);
+        registry.register(connectCommand);
+        registry.register(exitCommand);
+        registry.register(logoutCommand);
+        registry.register(sessionsCommand);
+        registry.register(modelsCommand);
         registry.register(disconnectCommand);
         registry.register(newSessionCommand);
         registry.register(renameSessionCommand);
         registry.register(renameDbCommand);
-      registry.register(createHelpCommand(registry));
+        registry.register(createHelpCommand(registry));
     
-      return registry;
+        return registry;
     }
 
     private static createServices() {
@@ -138,9 +134,7 @@ class AppContext {
             chatSessionService,
             databaseRegistryService: databaseConnectionService,
             databaseService: chatSessionService,
-            docIndex: new DocIndex(),
             llm: new LlmService(),
-            embeddingService: new EmbeddingService(),
             memoryService: new MemoryService(),
             contextManager: new ContextManager()
         };

@@ -1,6 +1,5 @@
-import { generateText, Output, streamText, type GenerateTextOnEndCallback, type ModelMessage, type ToolSet } from 'ai';
+import { generateText, streamText, type GenerateTextOnEndCallback, type ModelMessage, type ToolSet } from 'ai';
 import type { Context } from 'node:vm';
-import z from "zod";
 import { appContext } from '../../../domain/index.ts';
 
 export class LlmService {
@@ -50,31 +49,6 @@ export class LlmService {
             }
         } catch (llmE) {
             appContext.commandCtx?.log(`Error in stream llm: ${llmE}`);
-        }
-    }
-
-    async generateTitle(question: string, model?: string): Promise<string> {
-        try {
-            const { output } = await generateText({
-                model: appContext.providerSdk!(model ?? appContext.selectedModel.modelId!),
-                tools: {
-
-                },
-                output: Output.object({
-                    schema: z.object({ title: z.string() }),
-                }),
-                instructions: [{
-                    role: "system",
-                    content: "Create a concise 3-4 word title for this chat topic based on the prompt.",
-                }],
-                temperature: 0,
-                maxOutputTokens: 50,
-                prompt: question,
-            });
-            return output.title;
-        } catch (e) {
-            appContext.commandCtx?.log(`Error in creating title for new conversation ${e}`);
-            return "Untitled Conversation";
         }
     }
 }

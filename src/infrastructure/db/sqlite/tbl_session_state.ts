@@ -1,7 +1,6 @@
 import { sqlClient } from "./sqlite.client.ts";
 
 export interface ISessionState {
-    indexed: string[];
     comparisons: {
         between: string[];
         onlyInDb: Record<string, string[]>;

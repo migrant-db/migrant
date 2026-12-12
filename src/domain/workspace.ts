@@ -9,9 +9,6 @@ export interface DatabaseCollection {
     type: DatabaseType;
     connectionString: string;
     connectionStringKey: string;
-    schemaFingerprint: string | null;
-    indexStatus: 'none' | 'indexing' | 'ready' | 'failed';
-    lastScannedAt?: Date | undefined;
 }
 
 export class WorkSpace { 

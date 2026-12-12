@@ -7,7 +7,7 @@ import { errorMessage, parseAndValidatePgUrl } from "./command_helpers.ts";
 
 export const connectCommand: CommandDefinition = {
   name: "connect",
-  description: "Connect and Scan the PostgreSQL database",
+  description: "Connect a PostgreSQL database",
   busyLabel: "Connecting...",
   requiresAuth: true,
   execute: async (args, ctx) => {

@@ -1,32 +1,14 @@
 import { tool } from "ai";
 import z from "zod";
-import { appContext } from "../../../domain/app_context.ts";
-import {
-    getEnums,
-    getFunctions,
-    getSchemas,
-    getSequences,
-    getTables,
-    getTriggers,
-    getViews
-} from "../../db/index.ts";
-import { ensureIndexFresh } from "../core/index_scan.ts";
+import { appContext, type DatabaseCollection } from "../../../domain/index.ts";
+import { getCatalog } from "../../db/postgres/catalog.ts";
+import { describe, overview, search } from "../core/schema_lookup.ts";
 
-export const reIndexCompleteDatabase = tool({
-    description: `Re-index the complete database. 
-    Use this ONLY when the user explicitly asks to refresh, rescan, or update the database index. Never call this autonomously.`,
-    inputSchema: z.object({
-        dbId: z.string().describe("Specific database ID to scan"),
-    }),
-    execute: async ({ dbId }) => {
-        const database = appContext.workspace.databases.find((db) => db.id === dbId);
-        if (!database) throw new Error(`Database with id ${dbId} not found.`);
-
-        const response = await ensureIndexFresh(database, appContext.commandCtx!);
-
-        return response ? `Re Indexed ${database.name} Successfully!` : `Database index for ${database.name} is already up to date. No re-scan needed.`;
-    }
-});
+function findDatabase(dbId: string): DatabaseCollection {
+    const database = appContext.workspace.getDb(dbId);
+    if (!database) throw new Error(`Database with id ${dbId} not found.`);
+    return database;
+}
 
 export const getAvailableDatabaseTool = tool({
     description: `Get list of connected databases. Use this first to get the database IDs (dbId) required by other tools.
@@ -37,56 +19,46 @@ export const getAvailableDatabaseTool = tool({
             id: db.id,
             name: db.name,
             type: db.type,
-            schemaFingerPrint: db.schemaFingerprint,
-            indexStatus: db.indexStatus,
         }));
     }
 });
 
-export const getSchemasTool = tool({
-    description: "Get a list of all non-system schemas in the database. Fast and precise.",
+export const getSchemaOverviewTool = tool({
+    description: `List what a database contains: every schema with the names of its tables, views, functions, enums and sequences, plus installed extensions.
+    Names only. Use describeObjectsTool for details.`,
     inputSchema: z.object({ dbId: z.string() }),
-    execute: async ({ dbId }) => ({ schemas: await getSchemas(dbId) })
-});
-
-export const getTablesTool = tool({
-    description: "Get a list of all tables (and their columns, foreign keys, indexes, constraints) for a specific schema. Use this when the user asks about the structure of a table or all tables in a schema.",
-    inputSchema: z.object({
-        schema: z.string().describe("The schema name (e.g. 'public', 'core')"),
-        dbId: z.string(),
-    }),
-    execute: async ({ schema, dbId }) => {
-        try { return { tables: await getTables(schema, dbId) }; }
-        catch (e) { return { error: (e as Error).message }; }
+    execute: async ({ dbId }) => {
+        findDatabase(dbId);
+        return overview(await getCatalog(dbId));
     }
 });
 
-export const getViewsTool = tool({
-    description: "Get a list of all views and their definitions for a specific schema.",
-    inputSchema: z.object({ schema: z.string(), dbId: z.string() }),
-    execute: async ({ schema, dbId }) => ({ views: await getViews(schema, dbId) })
+export const describeObjectsTool = tool({
+    description: `Full details of named tables, views, functions, enums or sequences.
+    Tables include columns, keys, constraints, indexes, whether row level security is enabled and forced, its policies, and triggers.`,
+    inputSchema: z.object({
+        dbId: z.string(),
+        names: z.array(z.string()).min(1).max(20).describe("Object names, as 'name' or 'schema.name'"),
+    }),
+    execute: async ({ dbId, names }) => {
+        findDatabase(dbId);
+        return describe(await getCatalog(dbId), names);
+    }
 });
 
-export const getTriggersTool = tool({
-    description: "Get a list of all triggers and their definitions for a specific schema.",
-    inputSchema: z.object({ schema: z.string(), dbId: z.string() }),
-    execute: async ({ schema, dbId }) => ({ triggers: await getTriggers(schema, dbId) })
-});
-
-export const getFunctionsTool = tool({
-    description: "Get a list of all functions/stored procedures and their definitions for a specific schema.",
-    inputSchema: z.object({ schema: z.string(), dbId: z.string() }),
-    execute: async ({ schema, dbId }) => ({ functions: await getFunctions(schema, dbId) })
-});
-
-export const getEnumsTool = tool({
-    description: "Get a list of all custom ENUM types and their values for a specific schema.",
-    inputSchema: z.object({ schema: z.string(), dbId: z.string() }),
-    execute: async ({ schema, dbId }) => ({ enums: await getEnums(schema, dbId) })
-});
-
-export const getSequencesTool = tool({
-    description: "Get a list of all sequences for a specific schema.",
-    inputSchema: z.object({ schema: z.string(), dbId: z.string() }),
-    execute: async ({ schema, dbId }) => ({ sequences: await getSequences(schema, dbId) })
+export const searchSchemaTool = tool({
+    description: `Find tables, columns, views, functions, enums, policies, triggers and indexes by text, when you do not know the exact name.
+    Matching is literal, not by meaning, so pass several likely terms and word stems (e.g. ["user", "account", "member"]).`,
+    inputSchema: z.object({
+        terms: z.array(z.string()).min(1).max(10),
+        dbId: z.string().optional().describe("Omit to search every connected database"),
+    }),
+    execute: async ({ terms, dbId }) => {
+        const databases = dbId ? [findDatabase(dbId)] : appContext.workspace.databases;
+        return Promise.all(databases.map(async (db) => ({
+            database: db.name,
+            dbId: db.id,
+            ...search(await getCatalog(db.id), terms),
+        })));
+    }
 });
