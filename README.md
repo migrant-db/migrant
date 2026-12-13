@@ -1,94 +1,128 @@
 # Migrant
 
-Migrant is an AI-powered engineering intelligence CLI designed to help you understand, optimize, and interrogate your PostgreSQL databases.
+**The DBA that lives in your terminal.**
+
+Migrant is an AI assistant for PostgreSQL. Connect your databases, ask questions in plain English, and get answers drawn from your live schema.
+
+[Website](https://migrant.sh) · [Install](#installation) · [Quick start](#quick-start) · [Contributing](#contributing)
 
 ---
+
+## Features
+
+- **Plain-English answers.** Ask how tables relate, what a delete will cascade to, or what a trigger does.
+- **Live schema lookup.** Tables, columns, keys, constraints, indexes, views, functions, triggers, enums and extensions are read from PostgreSQL as your questions need them.
+- **Multiple databases.** Connect production, staging and development side by side and ask about any of them.
+- **Row level security.** See which policies exist, what they allow and whether they are switched on.
+- **Read-only SQL with approval.** Migrant writes the query; it runs only after you say yes.
+- **Your choice of model.** Anthropic, OpenAI, Google, Mistral, xAI, DeepSeek or OpenRouter, with your own API key.
+- **Sessions.** Conversations are saved locally, so you can return to them.
 
 ## Installation
 
-**Install via NPM/bun:**
-```bash
-npm install -g migrant-cli
-```
+Migrant runs on macOS and Linux.
 
 ```bash
+# curl
+curl -fsSL https://migrant.sh/install.sh | bash
+
+# Homebrew
+brew install migrant-db/tap/migrant
+
+# npm (requires Bun)
+npm install -g migrant-cli
+
+# Bun
 bun add -g migrant-cli
 ```
 
-**Install via curl:**
+## Quick start
+
 ```bash
-curl -fsSL https://migrant.sh/install.sh | bash
+migrant login   # sign in through your browser
+migrant         # open Migrant
 ```
 
-**Install via brew:**
-```bash
-brew install migrant-db/tap/migrant
+Then, inside Migrant:
+
+1. `/models` to choose a provider and model and enter your API key.
+2. `/connect` to add a PostgreSQL database.
+3. Ask a question:
+
+```text
+which tables have no primary key?
+what happens when an order is deleted?
+which policies protect the users table?
 ```
 
----
+## Commands
 
-## What Leaves Your Machine
+| Command | Description |
+| --- | --- |
+| `/connect` | Connect a PostgreSQL database |
+| `/disconnect` | Disconnect a database |
+| `/rename-db` | Give a database a shorter name |
+| `/models` | Choose a provider and model |
+| `/new` | Start a new session |
+| `/sessions` | List and switch sessions |
+| `/rename` | Rename the current session |
+| `/login` | Sign in |
+| `/logout` | Sign out |
+| `/help` | Show all commands |
+| `/exit` | Quit |
 
-Migrant connects to your database directly from your terminal, and credentials stay in your OS keychain. The model provider you choose receives your messages and the schema details needed to answer them (names, definitions, policies, function bodies). Query results are shown to you and are not sent to the model; it gets only the column names and row count.
+## Privacy and safety
 
----
+Migrant connects to your database directly from your machine.
 
-## The Problem
+| Data | Where it goes |
+| --- | --- |
+| Connection strings and API keys | Your OS keychain |
+| Chat history and schema details | `~/.migrant` on your machine |
+| Your messages and the schema details needed to answer them | The model provider you choose |
+| Column names and row count of a query result | The model provider you choose |
+| Rows of a query result | Your screen only. Not sent to the model and not saved |
 
-As data infrastructure grows, developers end up managing multiple databases (production, staging, analytics) with increasingly complex schemas.
+Queries run in a read-only transaction with a time limit, after you approve them, and show up to 20 rows.
 
-Understanding and optimizing these systems is painful and manual:
-* **What tables, columns, and relationships exist** across different databases?
-* **What happens if a column or constraint is changed or removed?**
-* **Are production, staging, and dev schemas actually consistent?**
-* **How do access controls and RLS policies** protect data across tables?
+### Use a read-only role
 
-Existing database tools only allow you to write static queries. They don't provide an intelligent, context-aware layer that actually understands your schema relationships and helps you optimize them.
+Read-only transactions do not stop everything a privileged role can do, so connect with a role that can only read. On PostgreSQL 14 or later:
 
----
+```sql
+CREATE ROLE migrant_ro LOGIN PASSWORD 'choose-a-strong-password';
+GRANT pg_read_all_data TO migrant_ro;
+```
 
-## What's Built
+## Development
 
-Migrant focuses on deep database introspection and natural language retrieval directly in your terminal:
+Requires [Bun](https://bun.sh).
 
-* **Direct Connections:** Your database is reached from your own machine, with no middleman server. Queries run read-only and only after you approve them.
-* **Interactive Terminal Interface:** Built with Bun + OpenTUI for a blazingly fast, responsive CLI experience.
-* **Authentication & Keyring Integration:** Secure web login flow via Supabase, with sessions stored locally in SQLite and database credentials saved directly in OS credential keychains.
-* **PostgreSQL Schema Scanner:** Deep extraction of database schemas, tables, columns, data types, primary keys, foreign key relationships, and constraints.
-* **Live Schema Lookup:** The assistant reads the current schema from PostgreSQL as your questions need it.
-* **Natural Language Query Engine:** Ask natural language questions in the CLI about connected database structures and relationships, powered by multi-provider LLM integrations (OpenAI, Anthropic, DeepSeek, Groq, OpenRouter).
-* **Multi-Database Workspaces:** Support for connecting, persisting, and switching between multiple databases (e.g., `production`, `staging`) inside a single local workspace.
+```bash
+git clone https://github.com/migrant-db/migrant.git
+cd migrant
+bun install
+bun dev          # run from source
+bun test         # run tests
+bun run build    # build the npm package
+```
 
----
+Database tests run when `TEST_DATABASE_URL` points to a PostgreSQL database you can safely test against.
 
-## Roadmap & Next Steps
-
-Migrant is evolving to become a complete AI DBA in your terminal:
-
-* **Query Routing & Optimization:** Smart classification of user queries to route between direct schema lookups, live database queries, and AI-driven analysis of slow queries.
-* **Schema Freshness & Drift Detection:** Recording how a schema changes over time and reporting what drifted.
-* **Multi-Database Intelligence:** Answering comparative queries across environments (e.g., *"Compare the users table schema between production and staging"*).
-* **Impact Analysis:** Pre-evaluating schema migrations to show exactly what relationships break before applying a change.
-* **Security & Policy Audit:** Introspecting PostgreSQL Row Level Security (RLS) policies and permissions to explain who can access what data.
-
----
-
-## The Goal
-
-The goal for Migrant is to serve as the ultimate, intelligent companion for your databases.
-
-Instead of manually digging through ERDs, writing complex join queries to understand relationships, or guessing why a query is slow, Migrant provides a living, intelligent map of your database architecture—keeping your data systems understood, optimized, and instantly queryable in plain English.
-
----
+```text
+src/
+  domain/          shared types and application state
+  infrastructure/  PostgreSQL, local storage, providers, the agent and commands
+  services/        authentication, sessions, memory
+  ui/              terminal interface (OpenTUI and React)
+```
 
 ## Contributing
 
-We welcome contributions! Whether you're fixing bugs, adding new LLM providers, or improving schema parsing, your help is appreciated.
+Bug fixes, new providers and better schema reading are all welcome.
 
-1. Fork the repository
-2. Clone your fork locally: `git clone https://github.com/migrant-db/migrant.git`
-3. Install dependencies: `bun install`
-4. Run locally: `bun dev`
-5. Create a new branch, make your changes, and submit a Pull Request!
+1. Fork the repository and create a branch.
+2. Make your change and check it with `bun test`.
+3. Open a pull request.
 
-For major feature additions, please open an issue first to discuss the implementation.
+For larger features, please open an issue first.
